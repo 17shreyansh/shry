@@ -43,15 +43,18 @@ export function Film() {
     const el = root.current;
     if (!el || !has3D()) return;
     const s = {
-      glow: 0, wy: 0.02, wa: 0.17, ww: 0.36, plan: 0, gone: 0,
+      hold: 0.5, glow: 0, wy: 0.06, wa: 0.125, ww: 0.36, plan: 0, gone: 0,
       ph: 0, scan: -0.05, draw: 0, rx: -1.05, ry: 0, s: 2.9, y: -9, x: 0, open: 0,
       hall: 0, f: 0,
       win: 0, winP: 0, winR: -0.95, chain: 0, chainR: -1.35, gyro: 0, pins: 0, pinP: 0.3, pinRx: -1.45, pinY: -1.7,
+      cityOn: 1, rise: 0.05, cz: 0, cbase: -5.4, clane: 1.6, clit: 0, cfog: 0.026, dof: 0, turn: 0, arms: 0,
       run: 0, p: -0.95, launch: 0, bg: 0, veil: 0, nk: 1.45,
     };
-    const cam = { ...HOME }, chase = { lag: 0.1, dr: 2.6, dy: 3.4 };
+    const cam = { ...HOME, y: 9, ty: 1.2 }, chase = { lag: 0.1, dr: 2.6, dy: 3.4 };
     let bg = "#BFEA5A", veil = "#BFEA5A";
     const intro = gsap.fromTo(s, { glow: 0 }, { glow: 1, duration: 2.2, ease: "power2.out", delay: 0.2 });
+    // opening crane: the camera sinks to street level while the city grows and switches its lights on
+    const crane = gsap.timeline().to(cam, { y: 0.2, ty: 3.5, duration: 3.4, ease: "power3.out" }, 0.1).to(s, { rise: 1, clit: 1, duration: 3.2, ease: "power3.out" }, 0.25);
     const rise = gsap.from(copy.current!.querySelectorAll("[data-in]"), { y: 34, opacity: 0, filter: "blur(10px)", duration: 1.3, ease: "power3.out", stagger: 0.09, clearProps: "all" });
 
     const tl = gsap.timeline({
@@ -73,7 +76,15 @@ export function Film() {
     });
 
     /* 1. light, blueprint, product */
-    tl.to(s, { wy: 1.3, duration: 30, ease: "power1.in" }, 2)
+    tl.fromTo(s, { cz: 0 }, { cz: 26, duration: 34, ease: "power1.in" }, 0)
+      .fromTo(s, { hold: 0.5 }, { hold: 0, duration: 9, ease: "power1.inOut" }, 0)
+      .fromTo(cam, { y: 0.2, ty: 3.5 }, { y: 0, ty: 0, duration: 20, ease: "sine.inOut", immediateRender: false }, 1)
+      .fromTo(s, { cbase: -5.4 }, { cbase: -13, duration: 18, ease: "power2.in", immediateRender: false }, 13)
+      .set(s, { cityOn: 0 }, 33)
+      /* the skyline returns behind the finished phone */
+      .set(s, { cityOn: 1, cz: 8, clane: 7, cbase: -14, cfog: 0.024 }, 46).to(s, { cbase: -5.6, duration: 16, ease: "power2.out" }, 47).to(s, { cz: 16, duration: 60 }, 47)
+      .to(s, { dof: 0.75, duration: 8 }, 60).to(s, { dof: 0, duration: 4 }, 94)
+      .to(s, { wy: 1.3, duration: 30, ease: "power2.in" }, 2)
       .to(s, { wa: 0.46, ww: 0.42, duration: 14, ease: "sine.out" }, 3)
       .to(s, { plan: 1, duration: 10 }, 5).set(s, { ph: 1 }, 4)
       .to(s, { s: 1.66, y: -0.15, rx: 0, duration: 27, ease: "power2.out" }, 7)
@@ -94,7 +105,8 @@ export function Film() {
       .to(s, { veil: 1, duration: 1.6 }, 105.4)
 
     /* 2. the hall */
-      .set(s, { ph: 0, hall: 1, glow: 0 }, 107.2)
+      .set(s, { ph: 0, hall: 1, glow: 0, cityOn: 0 }, 107.2)
+      .to(s, { dof: 0.7, duration: 5 }, 113).to(s, { dof: 0, duration: 3 }, 150)
       .set(cam, { x: 0, y: 2.2, z: 30, tx: 0, ty: 0.4, tz: 0, fov: 58, roll: 0 }, 107.2)
       .to(s, { veil: 0, duration: 3 }, 107.6)
       .to(cam, { x: 1.7, y: 0.5, z: 5.2, tx: -1.1, ty: 0.1, tz: -4, fov: 46, sx: -0.3, duration: 9, ease: "power3.out" }, 107.4)
@@ -111,7 +123,8 @@ export function Film() {
       .to(s, { veil: 1, duration: 1.2 }, 155.2)
 
     /* 3. a product flies together: dolly zoom, parts arriving from behind the lens */
-      .set(s, { hall: 0, win: 1 }, 156.6)
+      .set(s, { hall: 0, win: 1, arms: 0, cityOn: 1, cbase: -5.6, clane: 8.5, cz: 0, cfog: 0.022 }, 156.6)
+      .to(s, { arms: 1, duration: 5, ease: "power3.out" }, 157.4).to(s, { arms: 0, duration: 4, ease: "power2.in" }, 171).to(s, { cz: 6, duration: 18 }, 156.6)
       .set(cam, { x: 0, y: 0, z: 5.6, tx: 0, ty: 0, tz: 0, fov: 78, sy: -0.02, calm: 1 }, 156.6)
       .to(s, { veil: 0, duration: 1.2 }, 156.6)
       .to(s, { winP: 1, duration: 11 }, 156.6)
@@ -121,7 +134,7 @@ export function Film() {
 
     /* 4. lime: a macro run along the chain, then back to see all of it */
       .to(s, { bg: 1, duration: 1.8, ease: "power2.in" }, 173.6)
-      .set(s, { win: 0, chain: 1 }, 176)
+      .set(s, { win: 0, chain: 1, cityOn: 0, dof: 1, turn: 0 }, 176).to(s, { turn: 5, duration: 20 }, 176).to(s, { dof: 0.35, duration: 6 }, 184)
       .set(cam, { x: -9.5, y: -2.13, z: 4.3, tx: -8.2, ty: -1.84, tz: 0, fov: 40, roll: 0.22, sy: 0 }, 176)
       .to(cam, { x: 4.6, y: 1.03, tx: 5.8, ty: 1.3, duration: 9.4, ease: "sine.inOut" }, 176)
       .to(cam, { roll: -0.1, duration: 9.4 }, 176)
@@ -130,14 +143,14 @@ export function Film() {
 
     /* 5. white room: start inside the rings and pull out */
       .to(cam, { z: 1.4, duration: 2.4, ease: "power3.in" }, 194)
-      .set(s, { chain: 0, gyro: 1 }, 196)
+      .set(s, { chain: 0, gyro: 1, dof: 0, turn: 0 }, 196).to(s, { turn: 6, duration: 18 }, 196)
       .set(cam, { x: 0.2, y: 0.5, z: 1.75, tx: 5, ty: 0.4, tz: 1, fov: 96, roll: 0.35 }, 196.4)
       .to(cam, { x: 3.2, y: 1.2, z: 5, tx: 0, ty: 0, tz: 0, fov: 60, roll: 0.1, duration: 4.4, ease: "power1.in" }, 196.6)
       .to(cam, { x: 0, y: 0, z: 18.6, fov: 30, roll: 0, sx: -0.5, duration: 6, ease: "power3.out" }, 201)
 
     /* 6. low over a field of pins, which tilts up and turns out to be a tick */
       .to(s, { bg: 0, duration: 1.6 }, 213.4)
-      .set(s, { gyro: 0, pins: 1 }, 214.6)
+      .set(s, { gyro: 0, pins: 1, dof: 1 }, 214.6).to(s, { dof: 0, duration: 6 }, 223)
       .set(cam, { x: 1.6, y: -0.35, z: 7, tx: 0, ty: -1.1, tz: -4, fov: 58, sx: 0, roll: -0.12 }, 214.6)
       .to(cam, { x: -0.8, y: 0.1, z: 1.9, ty: -1.4, roll: 0.05, duration: 8.6, ease: "sine.inOut" }, 214.6)
       .to(cam, { x: 0, y: 0, z: 19, tx: 0, ty: 0, tz: 0, fov: 31, roll: 0, sx: 0.44, duration: 8, ease: "power3.inOut" }, 222.6)
@@ -147,7 +160,7 @@ export function Film() {
     /* 7. the marble run: a different camera at every stop */
       .to(s, { veil: 1, duration: 1.4 }, 236)
       .to(cam, { ty: 9, duration: 2, ease: "power2.in" }, 235.6)
-      .set(s, { pins: 0, run: 1 }, 237.6).set(cam, { fov: 58, sx: 0 }, 237.6)
+      .set(s, { pins: 0, run: 1, cityOn: 1, cbase: -23, clane: 7.5, clit: 2.4, cz: 0, cfog: 0.0125, dof: 0.55 }, 237.6).to(s, { cz: 26, duration: 64 }, 238).set(cam, { fov: 58, sx: 0 }, 237.6)
       .to(s, { veil: 0, duration: 1.8 }, 238)
       .to(s, { p: 0.05, duration: 9, ease: "sine.out" }, 237.8)
       .to(chase, { lag: 0.13, dr: 0.5, dy: 1.7, duration: 8, ease: "power2.inOut" }, 237.8)
@@ -191,6 +204,10 @@ export function Film() {
       }
       Object.assign(world.gallery, { on: s.hall, f: s.f, hall: s.hall > 0 });
       const o = world.obj;
+      const base = world.city;
+      Object.assign(base, { on: s.cityOn, rise: s.rise * (s.run ? 4.4 : s.win ? 1.25 : 1), z: s.cz, base: s.cbase, lane: s.clane, lit: s.clit, fog: s.cfog, scale: s.run ? 1.7 : 1 });
+      Object.assign(world.set, { arch: s.hall, arms: s.win * s.arms, gears: s.chain, arena: s.gyro, turn: s.turn, dust: (s.run ? 1.3 : s.hall ? 1.1 : 0.7) * (1 - s.bg) });
+      Object.assign(world.fx, { bloom: s.ph && s.plan < 0.05 ? 0.6 : s.pins ? 0.7 : 1, dof: s.dof, haze: s.gyro ? 0.75 : s.chain ? 0.8 : s.hall || s.run ? 0.55 : 0, shadow: s.win || s.chain || s.gyro || s.pins || s.run || s.ph ? 1 : 0 });
       if (s.win) Object.assign(o.window, { on: 1, s: 1.36, p: s.winP, pose: [0.1, s.winR, 0] });
       if (s.chain) Object.assign(o.links, { on: 1, s: 1.45, p: 1, pose: [0, 0.5 + t * 0.12, s.chainR] });
       if (s.gyro) Object.assign(o.gyro, { on: 1, s: 2.15, p: 1, pose: [0.3, t * 0.12, 0] });
@@ -200,7 +217,7 @@ export function Film() {
       const c = copy.current;
       if (c && !s.gone) {
         const pts = ["0% 0%", "100% 0%"];
-        for (let i = 20; i >= 0; i--) pts.push(`${i * 5}% ${((1 - curve(i / 20, t)) * 100).toFixed(2)}%`);
+        for (let i = 20; i >= 0; i--) pts.push(`${i * 5}% ${((1 - curve(i / 20, t) + s.hold) * 100).toFixed(2)}%`);
         c.style.clipPath = `polygon(${pts.join(",")})`; c.style.visibility = "visible";
       } else if (c) c.style.visibility = "hidden";
       void vh;
@@ -213,7 +230,7 @@ export function Film() {
     const up = () => { down = false; };
     el.addEventListener("pointerdown", dn); window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up);
     return () => {
-      off(); intro.kill(); rise.revert(); tl.scrollTrigger?.kill(); tl.kill(); delete document.documentElement.dataset.film;
+      off(); crane.kill(); intro.kill(); rise.revert(); tl.scrollTrigger?.kill(); tl.kill(); delete document.documentElement.dataset.film;
       el.removeEventListener("pointerdown", dn); window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up);
     };
   }, []);

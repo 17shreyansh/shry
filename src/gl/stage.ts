@@ -4,12 +4,15 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { gsap } from "@/lib/gsap";
 import { PROJECTS } from "@/content/site";
 import { DIST, OBJECTS, clamp, curve, drivers, input, lean, mix, resetWorld, smooth, world, type ObjectName } from "./world";
+import { Post } from "./post";
+import { Sets } from "./sets";
 import { waveVert, waveFrag, planVert, planFrag, panelVert, panelFrag, floorVert, floorFrag } from "./shaders";
 import { CARDS, UH, UW, drawUI } from "./ui";
 
 const LIME = new THREE.Color("#BFEA5A"), BONE = new THREE.Color("#F1F1EA"), GRAPHITE = new THREE.Color("#3A3D3C");
 const damp = (a: number, b: number, k: number, dt: number) => mix(a, b, 1 - Math.exp(-k * dt));
 
+const ZERO = new THREE.Vector3();
 /** Hall positions: x, y, z, turn, scale. */
 const HALL: [number, number, number, number, number][] = [[-3.4, 0.2, -4, 0.42, 1], [3.4, 0.2, -23, -0.42, 1], [0, 0.35, -43, 0, 1.12]];
 /** Marble run: rail radius, drop per turn, turns between the first and last gate, ball size. */
@@ -58,6 +61,7 @@ export class Stage {
   private anim: ((t: number, dt: number) => void)[] = [];
   private word = new THREE.Group();
   private track = new THREE.Group();
+  private post: Post; private sets?: Sets; private key!: THREE.DirectionalLight; private prev = new THREE.Vector3(); private dash = 0; private hazeC = new THREE.Vector3(); private small = false; private tier = 2;
   private spin = { x: 0, y: 0, vx: 0, vy: 0 };
   private focus = [0, 0, 0, 0];
   private ptr = { x: 0, y: 0 };
@@ -68,11 +72,14 @@ export class Stage {
   private dead = false;
 
   constructor(private canvas: HTMLCanvasElement, private onReady: () => void) {
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance", stencil: false });
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance", stencil: false });
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.05;
-    this.cap = Math.min(window.devicePixelRatio || 1, window.innerWidth < 768 ? 1.75 : 1.6);
+    this.cap = Math.min(window.devicePixelRatio || 1, window.innerWidth < 768 ? 1.5 : 1.35);
     this.dpr = this.cap;
+    this.small = window.innerWidth < 900 || window.matchMedia("(pointer: coarse)").matches; this.tier = this.small ? 1 : 2;
+    this.post = new Post(this.renderer, this.small ? 2 : 4);
+    this.renderer.shadowMap.enabled = !this.small; this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.cam.position.z = DIST;
 
     const wm = new THREE.ShaderMaterial({ vertexShader: waveVert, fragmentShader: waveFrag, uniforms: this.u, depthTest: false, depthWrite: false, toneMapped: false });
@@ -84,7 +91,8 @@ export class Stage {
     this.veil = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ vertexShader: "void main(){ gl_Position=vec4(position.xy,-1.,1.); }", fragmentShader: "uniform vec4 uC; void main(){ gl_FragColor=uC; }", uniforms: { uC: { value: new THREE.Vector4() } }, transparent: true, depthTest: false, depthWrite: false, toneMapped: false }));
     this.veil.frustumCulled = false; this.veil.renderOrder = 100;
     this.scene.add(this.floor, this.veil);
-    const key = new THREE.DirectionalLight("#ffffff", 1.7); key.position.set(3, 7, 9);
+    const key = (this.key = new THREE.DirectionalLight("#ffffff", 1.9)); key.position.set(3, 7, 9);
+    key.castShadow = !this.small; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.04; key.shadow.radius = 5; Object.assign(key.shadow.camera, { left: -13, right: 13, top: 13, bottom: -13, near: 0.5, far: 60 }); this.scene.add(key.target);
     const rim = new THREE.DirectionalLight("#f3f5ea", 1.1); rim.position.set(-8, 3, -4);
     this.scene.add(key, rim);
     this.scene.environment = this.studio();
@@ -153,6 +161,12 @@ export class Stage {
       for (let i = 0; i < pos.count; i++) v.fromBufferAttribute(pos, i).applyMatrix4((m! as THREE.Mesh).matrixWorld).toArray(f, i * 3);
       g.setAttribute("position", new THREE.BufferAttribute(f, 3)); g.computeBoundingSphere(); return g;
     };
+    const baked = (name: string) => {
+      const src = glb.scene.getObjectByName(name)!, out: { geometry: THREE.BufferGeometry; name: string }[] = []; src.updateWorldMatrix(true, true);
+      src.traverse((o) => { if (!(o as THREE.Mesh).isMesh) return; const m = o as THREE.Mesh, g = m.geometry.clone(), pos = g.attributes.position, f = new Float32Array(pos.count * 3), v = new THREE.Vector3(); for (let i = 0; i < pos.count; i++) v.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld).toArray(f, i * 3); g.setAttribute("position", new THREE.BufferAttribute(f, 3)); out.push({ geometry: g, name: (m.material as THREE.Material).name }); });
+      return out;
+    };
+    const sets = (this.sets = new Sets({ part, baked, flat, small: this.small })); this.scene.add(sets.root);
     const tex = (c: HTMLCanvasElement) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = this.renderer.capabilities.getMaxAnisotropy(); return t; };
 
     /* ---- phone ---- */
@@ -184,13 +198,17 @@ export class Stage {
     {
       const names = ["w_base", "w_bar", "w_dots", "w_side", "w_card0", "w_card1", "w_card2", "w_panel", ...Array.from({ length: 7 }, (_, i) => `w_col${i}`), "w_btn"];
       const bits = names.map((n, i) => { const g = part(n), r = (a: number) => { const v = Math.sin(i * a + a) * 43758.5; return v - Math.floor(v) - 0.5; }; this.objs.window.add(g); return { g, s: [r(12.9), r(78.2), r(37.7)] }; });
+      const centres = bits.map(({ g }) => new THREE.Box3().setFromObject(g).getCenter(new THREE.Vector3()));
       this.anim.push((t) => {
         const o = world.obj.window; if (!o.on) return;
+        const mat = this.objs.window.matrixWorld; let busy = 0;
         bits.forEach(({ g, s: q }, i) => {
           const a = 1 - Math.pow(1 - clamp(o.p * 1.9 - i * 0.055), 3), f = 1 - a, lift = names[i].startsWith("w_col") ? 0.24 : names[i].startsWith("w_card") ? 0.2 + 0.05 * (i % 3) : i === 15 ? 0.34 : i ? 0.06 : 0, breathe = Math.sin(t * 0.9 + i) * 0.025 * (i ? 1 : 0);
           g.position.set(q[0] * 13 * f, q[1] * 10 * f, (15 + q[2] * 12) * f + (lift + breathe) * a + (Math.abs(this.spin.vx) + Math.abs(this.spin.vy)) * 0.25 * i * a * 0.3);
           g.rotation.set(q[1] * 4 * f, q[0] * 5 * f, q[2] * 3 * f); g.scale.setScalar(Math.max(0.001, smooth(a * 5)));
+          if (a > 0.45 && a < 0.995) { busy = 1; const c0 = centres[i], T = sets.targets[i % 3]; T.copy(c0).applyMatrix4(g.matrix.compose(g.position, g.quaternion, g.scale)).applyMatrix4(mat); T.z += 0.5; }
         });
+        world.set.work = busy;
       });
     }
     {
@@ -294,6 +312,9 @@ export class Stage {
       const mirror = new THREE.Mesh(a.mesh.geometry, mir); mirror.scale.y = -1; g.add(a.mesh, b.mesh, mirror); this.gallery.add(g); this.panels.push({ g, main: a.m, small: b.m, sm: b.mesh, mir, mirror });
     });
 
+    for (const g of [this.phone, this.track, this.word, ...Object.values(this.objs)]) g.traverse((o) => { if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    this.plan.traverse((o) => { o.castShadow = false; });
+
     // compile everything now, so nothing hitches mid-scroll
     this.scene.traverse((o) => { o.visible = true; });
     await this.renderer.compileAsync(this.scene, this.cam).catch(() => {});
@@ -305,7 +326,7 @@ export class Stage {
     this.vw = window.innerWidth; this.vh = this.canvas.clientHeight || window.innerHeight;
     this.cam.aspect = this.vw / this.vh; this.wide = 10 * this.cam.aspect;
     this.renderer.setPixelRatio(this.dpr); this.renderer.setSize(this.vw, this.vh, false);
-    this.renderer.getDrawingBufferSize(this.u.uRes.value);
+    this.renderer.getDrawingBufferSize(this.u.uRes.value); this.post.setSize(this.u.uRes.value.x, this.u.uRes.value.y);
   };
   private move = (e: PointerEvent) => { if (e.pointerType === "touch") return; input.x = (e.clientX / this.vw) * 2 - 1; input.y = 1 - (e.clientY / this.vh) * 2; };
 
@@ -315,6 +336,7 @@ export class Stage {
     this.ms = mix(this.ms, dt * 1000, 0.06);
     if (++this.settle < 50) return;
     const next = this.ms > 21 ? Math.max(0.6, this.dpr * 0.82) : this.ms < 12 ? Math.min(this.cap, this.dpr * 1.12) : this.dpr;
+    if (this.ms > 24 && this.dpr <= 0.72 && this.tier > 0) { this.tier--; this.settle = 0; if (!this.tier) { this.renderer.shadowMap.enabled = false; this.key.castShadow = false; } }
     if (next !== this.dpr) { this.dpr = next; this.settle = 0; this.resize(); }
   }
 
@@ -345,7 +367,7 @@ export class Stage {
     this.floor.visible = w.gallery.hall && w.gallery.on > 0; this.u.uOn.value = w.gallery.on;
     this.scene.environmentIntensity = 1 - 0.25 * w.bg.k;
     if (!this.ready) this.shoot(P);
-    if (!this.ready) { this.phone.visible = this.gallery.visible = this.word.visible = this.track.visible = this.floor.visible = false; this.renderer.render(this.scene, this.cam); return; }
+    if (!this.ready) { this.phone.visible = this.gallery.visible = this.word.visible = this.track.visible = this.floor.visible = false; this.finish(dt); return; }
 
     // drag to spin
     const sp = this.spin; sp.vx = damp(sp.vx + input.spinX, 0, 2.2, dt); sp.vy = damp(sp.vy + input.spinY, 0, 2.2, dt); input.spinX = input.spinY = 0;
@@ -409,7 +431,8 @@ export class Stage {
       this.word.scale.setScalar(s); this.word.position.set(0, wd.y, 0); this.word.rotation.set(-0.05 - P.y * 0.16 * k2, P.x * 0.32 * k2, 0);
       const b = clamp(k2 * 1.8 - 0.8), bounce = Math.abs(Math.cos(b * Math.PI * 2.5)) * (1 - b) ** 1.6; d.position.y = this.word.userData.y + bounce * 5; d.visible = b > 0;
     }
-    this.renderer.render(this.scene, this.cam);
+    this.sets?.update(t, dt, this.eye, this.u.uRes.value.y);
+    this.finish(dt);
   };
 
   /** Points the camera. On the marble run it is tied to the ball; everywhere else the scene gives a position and a target. */
@@ -423,8 +446,19 @@ export class Stage {
     C.fov = c.fov; C.updateProjectionMatrix(); C.projectionMatrix.elements[8] = -c.sx; C.projectionMatrix.elements[9] = -c.sy; C.projectionMatrixInverse.copy(C.projectionMatrix).invert();
   }
 
+  /** Speed blur comes from how fast the camera really moves; focus follows what it looks at. */
+  private finish(dt: number) {
+    const w = world, v = this.eye.distanceTo(this.prev); this.prev.copy(this.eye);
+    this.dash = damp(this.dash, v > 6 ? 0 : clamp(v / Math.max(dt, 0.008) / 95, 0, 0.3), 9, dt);
+    const lit = 1 - w.bg.k, fx = w.fx, sh = fx.shadow > 0 && this.tier > 0 && !this.small;
+    this.renderer.shadowMap.autoUpdate = sh; this.key.castShadow = !this.small && this.tier > 0;
+    const c = w.track.on && w.track.ride ? this.ballAt : ZERO; this.key.target.position.copy(c); this.key.position.set(c.x + 4, c.y + 13, c.z + 9);
+    this.hazeC.set(...(w.bg.k > 0.5 ? [this.u.uBg.value.x, this.u.uBg.value.y, this.u.uBg.value.z] : [0.042, 0.052, 0.04]) as [number, number, number]);
+    this.post.render(this.scene, this.cam, { bloom: fx.bloom * lit * (1 - w.veil.k) * 0.72, dash: this.dash, dof: this.tier > 1 ? fx.dof : 0, focus: fx.focus || this.eye.distanceTo(this.aim), ca: 0.004 + this.dash * 0.1, grain: 0.026 * (0.5 + 0.5 * lit), vig: 0.34 * lit + 0.05, haze: fx.haze, hazeC: this.hazeC, t: this.t });
+  }
+
   dispose() {
     this.dead = true; gsap.ticker.remove(this.tick); window.removeEventListener("resize", this.resize); window.removeEventListener("pointermove", this.move);
-    this.renderer.dispose();
+    this.post.dispose(); this.renderer.dispose();
   }
 }
