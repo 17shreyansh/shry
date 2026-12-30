@@ -12,6 +12,8 @@ import { CARDS, UH, UW, drawUI } from "./ui";
 const LIME = new THREE.Color("#BFEA5A"), BONE = new THREE.Color("#F1F1EA"), GRAPHITE = new THREE.Color("#3A3D3C");
 const damp = (a: number, b: number, k: number, dt: number) => mix(a, b, 1 - Math.exp(-k * dt));
 
+/** Browsers keep the model file for a week. Change the code after ? whenever the file changes (first 8 characters of `sha1sum public/3d/shry.glb`). */
+const MODELS = "/3d/shry.glb?v=ef79361f";
 const ZERO = new THREE.Vector3();
 /** Hall positions: x, y, z, turn, scale. */
 const HALL: [number, number, number, number, number][] = [[-3.4, 0.2, -4, 0.42, 1], [3.4, 0.2, -23, -0.42, 1], [0, 0.35, -43, 0, 1.12]];
@@ -71,7 +73,7 @@ export class Stage {
   private shown = true; private last = 0; private t = 0; private ready = false;
   private dead = false;
 
-  constructor(private canvas: HTMLCanvasElement, private onReady: () => void) {
+  constructor(private canvas: HTMLCanvasElement, private onReady: () => void, private onFail: () => void) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance", stencil: false });
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.05;
@@ -100,7 +102,7 @@ export class Stage {
     window.addEventListener("resize", this.resize);
     window.addEventListener("pointermove", this.move, { passive: true });
     gsap.ticker.add(this.tick);
-    this.load();
+    this.load().catch((e) => { console.error("3D stage failed to load, showing the still version", e); if (!this.dead) this.onFail(); });
   }
 
   /** Softbox studio, rendered once into the environment map every material reflects. */
@@ -142,7 +144,7 @@ export class Stage {
     const css = getComputedStyle(document.documentElement);
     const text = css.getPropertyValue("--font-geist").trim() || "sans-serif", display = css.getPropertyValue("--font-bricolage").trim() || text;
     const [glb] = await Promise.all([
-      new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync("/3d/shry.glb"),
+      new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(MODELS),
       Promise.all([document.fonts.load(`650 40px ${display}`), document.fonts.load(`500 40px ${text}`), document.fonts.load(`600 40px ${text}`)]).catch(() => {}),
     ]);
     if (this.dead) return;
