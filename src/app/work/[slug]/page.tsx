@@ -2,13 +2,21 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Light } from "@/components/Light";
+import { JsonLd } from "@/components/JsonLd";
 import { PageHero } from "@/components/PageHero";
 import { Section } from "@/components/Section";
 import { Screens } from "@/components/Work";
 import { Gallery } from "@/components/Gallery";
 import { CTA } from "@/components/CTA";
 import { PROJECTS } from "@/content/site";
+import { projectLd, seo } from "@/lib/seo";
 import { SERVICES } from "@/content/services";
+
+const META: Record<string, { title: string; description: string }> = {
+  mycloudpg: { title: "MyCloudPG: PG Management Software Case Study", description: "How SHRY designed and built MyCloudPG, web software that manages rooms, residents and rent for PG and student accommodation owners in India." },
+  nirmanveda: { title: "Nirmanveda: Construction Materials App Case Study", description: "How SHRY built Nirmanveda for RSD Bharti Ltd.: Android and iOS apps and a website for ordering cement, steel, bricks and sand in Bihar." },
+  leadora: { title: "Leadora: Chatbot and Lead Capture SaaS Case Study", description: "Leadora by Affobe Digitals adds a chatbot, forms, analytics and uptime monitoring with one script. Designed and built by SHRY's founder." },
+};
 
 export function generateStaticParams() { return PROJECTS.map((p) => ({ slug: p.id })); }
 
@@ -16,17 +24,12 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const p = PROJECTS.find((x) => x.id === slug);
   if (!p) return {};
-  const title = `${p.name} — ${p.kind}`;
-  return {
-    title,
-    description: p.ownedBy ? `${p.product} A product of ${p.ownedBy.name}, built by Shreyansh (SHRY).` : `${p.product} Built by SHRY.`,
-    alternates: { canonical: `/work/${p.id}` },
-    openGraph: {
-      title: `${title} | SHRY`,
-      description: p.product,
-      ...(p.image ? { images: [{ url: p.image, width: 1440, height: 900, alt: `${p.name} screenshot` }] } : {}),
-    },
-  };
+  return seo({
+    title: META[p.id]?.title ?? `${p.name}: ${p.kind}`,
+    description: META[p.id]?.description ?? p.product,
+    path: `/work/${p.id}`,
+    image: p.image ? { url: p.image, width: 1440, height: 900, alt: `${p.name} screenshot` } : undefined,
+  });
 }
 
 export default async function Page({ params }: { params: Promise<{ slug: string }> }) {
@@ -42,11 +45,12 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
     ["Platform", p.platform],
     ["Status", p.url ? "Live" : "Delivered"],
   ];
-  const services = SERVICES.filter((s) => p.relatedServices?.includes(s.slug));
+  const services = SERVICES.filter((s) => p.relatedServices?.includes(s.key));
   const shots = p.gallery?.filter((g) => g.src !== p.image) ?? [];
 
   return (
     <>
+      <JsonLd data={projectLd(p)} />
       <PageHero exhibit={i}
         path={`/work/${p.id}`} crumbs={[{ label: "Home", href: "/" }, { label: "Work", href: "/work" }, { label: p.name }]}
         lines={[p.name]} lead={p.product}

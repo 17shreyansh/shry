@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import { seo } from "@/lib/seo";
 import { Light } from "@/components/Light";
 import { PageHero } from "@/components/PageHero";
 import { Title } from "@/components/Title";
@@ -7,12 +7,11 @@ import { CTA } from "@/components/CTA";
 import { PROCESS_PAGE } from "@/content/services";
 import { PROCESS_FAQ } from "@/content/faq";
 
-export const metadata: Metadata = {
-  title: "Our Development Process — How Projects Run",
-  description:
-    "How a SHRY project runs: Understand the problem, Plan the solution, Build and connect systems, Support and improve continuously.",
-  alternates: { canonical: "/process" },
-};
+export const metadata = seo({
+  title: "Our Software Development Process in 4 Steps",
+  description: "How a SHRY project runs, from first conversation to support: what happens at each step, what you get, and what we need from you.",
+  path: "/process",
+});
 
 export default function Page() {
   return (

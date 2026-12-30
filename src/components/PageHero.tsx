@@ -28,7 +28,7 @@ export function PageHero({ path, crumbs, lines, lead, exhibit, actions, compact 
       Object.assign(world.wave, { y: -0.21 + 0.08 * s.in + gone * 0.2, a: 0.15, w: 0.42, glow: s.glow });
       if (exhibit === undefined) return;
       const x = narrow ? 0 : wide * 0.235, y = (narrow ? 2.1 : 0.35) + lift - (1 - s.in) * 3, k = narrow ? Math.min(0.55, wide / 10) : 1;
-      if (project) { world.gallery.on = s.in * clamp(1.3 - gone * 1.4); world.gallery.f = (exhibit as number) + (1 - s.in) * -0.9 + gone * 0.35; }
+      if (project) { world.cam.sy = narrow ? 0.12 : 0.17; world.gallery.on = s.in * clamp(1.3 - gone * 1.4); world.gallery.f = (exhibit as number) + (1 - s.in) * -0.9 + gone * 0.35; }
       else if (exhibit === "phone" || exhibit === "inside") Object.assign(world.phone, { on: 1, scan: -0.1 + s.in * 1.4, ry: -0.55 - (1 - s.in) * 2 - gone * 0.7, rx: 0.12, x, y, s: (exhibit === "inside" ? 1.12 : 1.36) * k, open: exhibit === "inside" ? s.in * 0.92 : gone * 0.8, focus: -1 });
       else if (exhibit === "track") Object.assign(world.track, { on: s.in, p: 0.15 + s.in * 0.7 + gone * 1.6, x, y: y - 0.2, s: 1.05 * k });
       else Object.assign(world.obj[exhibit as ObjectName], { on: s.in, x, y, s: ({ window: 1.05, links: 0.86, gyro: 1.5, pins: 1.08 }[exhibit as ObjectName]) * k, p: s.in * 1.2 });
@@ -39,7 +39,7 @@ export function PageHero({ path, crumbs, lines, lead, exhibit, actions, compact 
   return (
     <section ref={root} className={`dark flex flex-col ${compact ? "" : project ? "min-h-[100svh]" : "min-h-[88svh] md:min-h-[100svh]"}`}>
       <JsonLd data={{ "@type": "BreadcrumbList", itemListElement: crumbs.map((c, i) => ({ "@type": "ListItem", position: i + 1, name: c.label, item: SITE.url + (c.href ?? path) })) }} />
-      <div className={`wrap flex flex-1 flex-col pb-[clamp(3rem,8svh,6rem)] pt-28 ${compact ? "md:pt-40" : "justify-end"}`}>
+      <div className={`wrap flex flex-1 flex-col pb-[clamp(3rem,8svh,6rem)] ${compact || exhibit === undefined ? "pt-28 md:pt-40" : "justify-end pt-28 [.gl_&]:max-md:pt-[46svh]"}`}>
         <nav data-in aria-label="Breadcrumb" className="soft mb-6 text-[0.95rem]">
           <ol className="flex flex-wrap gap-2">
             {crumbs.map((c, i) => (

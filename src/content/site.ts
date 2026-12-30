@@ -12,7 +12,7 @@ export const SITE = {
   name: "SHRY",
   url: "https://shry.in",
   tagline: "Websites, software and AI automation for growing businesses.",
-  description: "SHRY builds business websites, custom software, web apps and AI automations — with integrations and ongoing technical support for growing businesses across India.",
+  description: "SHRY is a software studio in India that designs, builds and maintains websites, mobile apps, custom software and AI automation for growing businesses.",
   email: "shreyansh@shry.in",
   phone: "+91 7017828192",
   location: "",
@@ -195,5 +195,6 @@ export const NAV = [
   { href: "/work", label: "Work" },
   { href: "/services", label: "Services" },
   { href: "/process", label: "Process" },
+  { href: "/guides", label: "Guides" },
   { href: "/about", label: "About" },
 ];

@@ -6,7 +6,7 @@ export const GENERAL_FAQ: QA[] = [
   { q: "How is a project priced?", a: "It depends on the scope. After an initial conversation we put the scope and the cost in writing before any work starts." },
   { q: "Can you work with software we already use?", a: "Usually, yes. Connecting and improving existing tools is a core part of what we do." },
   { q: "Do you build custom web applications and mobile apps?", a: "Yes. We design and build responsive websites, custom web applications, customer portals, internal business platforms, and mobile apps tailored specifically to how your business operates." },
-  { q: "Who owns the code and intellectual property after launch?", a: "You do. Once delivered, all custom source code, design assets, and credentials belong 100% to your business. We provide clean documentation and direct repository handoffs." },
+  { q: "Who owns the code and intellectual property after launch?", a: "You do. Ownership is written into the scope before work starts. At handover you get the source code, design files, accounts and documentation." },
   { q: "Do you offer support after launch?", a: "Yes. We provide continuous technical maintenance, hosting management, security updates, and performance monitoring under our Maintenance & Technical Support service." },
   { q: "Do you use AI?", a: "Where it genuinely helps, and with a person reviewing the output where it matters. If a simpler deterministic solution is better, we'll recommend that instead." },
 ];

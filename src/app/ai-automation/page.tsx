@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import { seo, serviceLd } from "@/lib/seo";
 import { Light } from "@/components/Light";
 import { PageHero } from "@/components/PageHero";
 import { JsonLd } from "@/components/JsonLd";
@@ -10,18 +10,17 @@ import { CTA } from "@/components/CTA";
 import { AI_PAGE } from "@/content/services";
 import { AI_FAQ } from "@/content/faq";
 
-export const metadata: Metadata = {
-  title: "AI Automation & Workflow Integration Services",
-  description:
-    "Practical AI integrations and business workflow automation that eliminate repetitive manual tasks while keeping your team firmly in control.",
-  alternates: { canonical: "/ai-automation" },
-};
+export const metadata = seo({
+  title: "AI Automation Services for Business in India",
+  description: "Practical AI for enquiries, reply drafts, data entry and weekly reports, connected to the tools you already use, with a person approving what matters.",
+  path: "/ai-automation",
+});
 
 export default function Page() {
   return (
     <>
-      <JsonLd data={{ "@type": "Service", name: "AI Automation & Workflow Integration", description: metadata.description, provider: { "@type": "Organization", name: "SHRY", url: "https://shry.in/" }, areaServed: { "@type": "Country", name: "India" } }} />
-      <PageHero exhibit="pins" path="/ai-automation" crumbs={[{ label: "Home", href: "/" }, { label: "Services", href: "/services" }, { label: "AI & Automation" }]} lines={["Less repetitive", "work, better", "systems."]} lead="We use AI where it genuinely helps: on frequent, consistent, tedious work, inside the software you already use." />
+      <JsonLd data={serviceLd("AI automation", metadata.description as string, "/ai-automation", AI_PAGE.examples.map((e) => ({ title: e.title, text: e.how })))} />
+      <PageHero exhibit="pins" path="/ai-automation" crumbs={[{ label: "Home", href: "/" }, { label: "Services", href: "/services" }, { label: "AI & Automation" }]} lines={["AI automation", "for repetitive", "business work"]} lead="We use AI where it genuinely helps: on frequent, consistent, tedious work, inside the software you already use." />
       <Light>
       <Section id="loop" title="A person stays in the loop." lead="Automation does the repetitive part. Someone on your team approves anything that matters before it goes out.">
         <Workflow />

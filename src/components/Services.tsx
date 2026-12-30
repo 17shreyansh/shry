@@ -3,7 +3,7 @@ import { SERVICES } from "@/content/services";
 
 const CTA = { build: "See what we build", connect: "See how we connect tools", operate: "See how we support you" };
 export const SERVICE_ROWS = [
-  ...SERVICES.map((s) => ({ href: `/services/${s.slug}`, name: s.shortName, line: s.tagline, cta: CTA[s.slug], items: s.includes.map((i) => i.title) })),
+  ...SERVICES.map((s) => ({ href: `/services/${s.slug}`, name: s.shortName, line: s.tagline, cta: CTA[s.key], items: s.includes.map((i) => i.title) })),
   { href: "/ai-automation", name: "AI & Automation", line: "AI inside workflows you already run, with a person reviewing what matters.", cta: "See where AI helps", items: ["Enquiry sorting", "Reply drafts", "Form-to-tool sync", "Routine reports"] },
 ];
 

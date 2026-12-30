@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import { seo } from "@/lib/seo";
 import { Light } from "@/components/Light";
 import { PageHero } from "@/components/PageHero";
 import { WorkGrid } from "@/components/Work";
@@ -6,12 +6,11 @@ import { Section } from "@/components/Section";
 import { CTA } from "@/components/CTA";
 import { SECTORS } from "@/content/site";
 
-export const metadata: Metadata = {
-  title: "Client Work & Case Studies — Software & Websites",
-  description:
-    "Case studies of software built by SHRY: MyCloudPG accommodation management, the Nirmanveda construction-materials app, and Leadora (an Affobe Digitals product built by Shreyansh).",
-  alternates: { canonical: "/work" },
-};
+export const metadata = seo({
+  title: "Our Work: Live Apps, SaaS and Business Software",
+  description: "Case studies of products in use today: MyCloudPG for PG management, the Nirmanveda construction-materials app, and Leadora for Affobe Digitals.",
+  path: "/work",
+});
 
 export default function Page() {
   return (
