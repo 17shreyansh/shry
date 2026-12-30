@@ -9,6 +9,7 @@ Next.js 14 App Router + React + TypeScript + Tailwind + Lucide. No animation, sm
 Before launch, edit `src/content/site.ts`:
 - `SITE.email` (enables the contact form), phone, location, socials. Empty values are hidden, never faked.
 - `PROJECTS`: case studies (MyCloudPG, Nirmanveda, Leadora). Screenshots live in `public/work/<id>/`. Use `ownedBy` for products owned by another company (e.g. Leadora / Affobe Digitals).
+
 ## Design system
 
 Defined in `src/app/globals.css`. One idea: the lime full stop from the logo.
