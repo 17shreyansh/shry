@@ -28,7 +28,7 @@ export default function AboutPage() {
   return (
     <>
       <PageHero exhibit="inside"
-        path="/about" crumbs={[{ label: "Home", href: "/" }, { label: "About" }]} lines={["Technology", "should work in", "the real world."]}
+        path="/about" crumbs={[{ label: "Home", href: "/" }, { label: "About" }]} lines={["Technology", "should work in", "the real world"]}
         lead="SHRY brings software development, systems integration, AI automation and ongoing support together, so businesses have one technology partner instead of several vendors."
       />
       <Light>

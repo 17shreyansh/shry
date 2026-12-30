@@ -9,7 +9,7 @@ export function Screens({ p, eager = false, wide = false }: { p: Project; eager?
   return (
     <div
       className={`relative overflow-hidden rounded-[clamp(16px,2vw,28px)] ${wide ? "aspect-[4/3] md:aspect-[2/1]" : "aspect-[4/3]"}`}
-      style={{ background: `color-mix(in srgb, ${p.tint ?? "#BFEA5A"} 26%, #F2F4F8)` }}
+      style={{ background: `color-mix(in srgb, ${p.tint ?? "#BFEA5A"} 18%, #F5F5F0)` }}
     >
       {p.image && (
         <img

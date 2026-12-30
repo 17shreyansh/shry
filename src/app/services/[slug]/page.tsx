@@ -52,7 +52,7 @@ export default async function Page({ params }: { params: Promise<{ slug: string 
   return (
     <>
       <JsonLd data={{ "@type": "Service", name: s.name, description: s.intro, provider: { "@type": "Organization", name: "SHRY", url: "https://shry.in/" }, areaServed: { "@type": "Country", name: "India" } }} />
-      <PageHero exhibit={({ build: "blocks", connect: "links", operate: "gyro" } as const)[s.slug]} path={`/services/${s.slug}`} crumbs={[{ label: "Home", href: "/" }, { label: "Services", href: "/services" }, { label: s.shortName }]} lines={s.headline} lead={s.intro} />
+      <PageHero exhibit={({ build: "window", connect: "links", operate: "gyro" } as const)[s.slug]} path={`/services/${s.slug}`} crumbs={[{ label: "Home", href: "/" }, { label: "Services", href: "/services" }, { label: s.shortName }]} lines={s.headline} lead={s.intro} />
       <Light>
 
       <Section id="included" title="What's included.">

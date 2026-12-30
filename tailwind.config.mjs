@@ -4,16 +4,16 @@ export default {
   theme: {
     extend: {
       colors: {
-        void: "#04060A", paper: "#F2F4F8",
+        void: "#08090B", paper: "#F5F5F0",
         card: "#FFFFFF",
-        ink: "#080B14",
-        mute: "#525A6C",
-        line: "#D5DAE5",
+        ink: "#08090B",
+        mute: "#575A52",
+        line: "#DBDBD1",
         lime: "#BFEA5A",
       },
       fontFamily: {
         sans: ["var(--font-geist)", "ui-sans-serif", "system-ui", "sans-serif"],
-        display: ["var(--font-funnel)", "var(--font-geist)", "system-ui", "sans-serif"],
+        display: ["var(--font-bricolage)", "var(--font-geist)", "system-ui", "sans-serif"],
       },
     },
   },

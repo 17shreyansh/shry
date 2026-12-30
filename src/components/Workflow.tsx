@@ -12,7 +12,7 @@ export function Workflow() {
     <figure>
       <ol className="grid gap-3 md:grid-cols-5">
         {FLOW.map((f) => (
-          <li key={f.title} className={`tilt rounded-[20px] p-6 md:min-h-[14rem] ${f.human ? "bg-ink text-white" : "bg-card"}`}>
+          <li key={f.title} className={`rounded-[16px] p-6 md:min-h-[14rem] ${f.human ? "bg-ink text-white" : "bg-card"}`}>
             <p className="t4">{f.title}</p>
             <p className={`mt-2 leading-relaxed ${f.human ? "text-white/75" : "text-mute"}`}>{f.text}</p>
           </li>

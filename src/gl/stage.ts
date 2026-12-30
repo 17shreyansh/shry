@@ -3,12 +3,12 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { gsap } from "@/lib/gsap";
 import { PROJECTS } from "@/content/site";
-import { OBJECTS, clamp, curve, drivers, input, mix, resetWorld, smooth, world, type ObjectName } from "./world";
+import { OBJECTS, clamp, curve, drivers, input, lean, mix, resetWorld, smooth, world, type ObjectName } from "./world";
 import { waveVert, waveFrag, planVert, planFrag, panelVert, panelFrag } from "./shaders";
 import { CARDS, UH, UW, drawUI } from "./ui";
 
 const FOV = 30, DIST = 5 / Math.tan((FOV / 2) * (Math.PI / 180));
-const LIME = new THREE.Color("#BFEA5A"), WHITE = new THREE.Color("#E9EEFA"), BLUE = new THREE.Color("#3D6BFF"), INDIGO = new THREE.Color("#1D2A8C");
+const LIME = new THREE.Color("#BFEA5A"), BONE = new THREE.Color("#F1F1EA"), GRAPHITE = new THREE.Color("#3A3D3C");
 const damp = (a: number, b: number, k: number, dt: number) => mix(a, b, 1 - Math.exp(-k * dt));
 
 /** Rounded rectangle with 0-1 UVs, or UVs cropped from the phone's UI canvas. */
@@ -47,6 +47,7 @@ export class Stage {
   private objs = {} as Record<ObjectName, THREE.Group>;
   private anim: ((t: number, dt: number) => void)[] = [];
   private word = new THREE.Group();
+  private track = new THREE.Group();
   private spin = { x: 0, y: 0, vx: 0, vy: 0 };
   private focus = [0, 0, 0, 0];
   private ptr = { x: 0, y: 0 };
@@ -67,9 +68,9 @@ export class Stage {
     const wm = new THREE.ShaderMaterial({ vertexShader: waveVert, fragmentShader: waveFrag, uniforms: this.u, depthTest: false, depthWrite: false, toneMapped: false });
     this.waveMesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), wm);
     this.waveMesh.frustumCulled = false; this.waveMesh.renderOrder = -10;
-    this.scene.add(this.waveMesh, this.phone, this.gallery, this.word, this.limeLight);
-    const key = new THREE.DirectionalLight("#dfe8ff", 1.6); key.position.set(3, 7, 9);
-    const rim = new THREE.DirectionalLight("#7f9bff", 0.9); rim.position.set(-8, 3, -4);
+    this.scene.add(this.waveMesh, this.phone, this.gallery, this.word, this.track, this.limeLight);
+    const key = new THREE.DirectionalLight("#ffffff", 1.7); key.position.set(3, 7, 9);
+    const rim = new THREE.DirectionalLight("#f3f5ea", 1.1); rim.position.set(-8, 3, -4);
     this.scene.add(key, rim);
     this.scene.environment = this.studio();
     this.resize();
@@ -81,13 +82,13 @@ export class Stage {
 
   /** Softbox studio, rendered once into the environment map every material reflects. */
   private studio() {
-    const s = new THREE.Scene(); s.background = new THREE.Color("#05070d");
+    const s = new THREE.Scene(); s.background = new THREE.Color("#070808");
     const box = (c: string, i: number, w: number, h: number, x: number, y: number, z: number) => {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(i), side: THREE.DoubleSide }));
       m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m);
     };
-    box("#e6eeff", 9, 9, 3, 0, 9, 3); box("#ffffff", 7, 1.2, 9, 8, 2, 5); box("#c6f26a", 6, 8, 1.6, -3, -8, 4);
-    box("#4f74ff", 4.5, 3, 9, -9, 1, 1); box("#6fd9ff", 4, 5, 2, 5, -3, -8); box("#8aa4ff", 2.5, 6, 3, 0, 3, 11);
+    box("#ffffff", 9, 9, 3, 0, 9, 3); box("#fffdf4", 7, 1.2, 9, 8, 2, 5); box("#BFEA5A", 6, 9, 1.6, -2, -8, 4);
+    box("#f4f6f0", 5, 2.2, 9, -9, 1, 1); box("#e8ebe2", 3, 5, 2, 5, -3, -8); box("#dfe2da", 1.6, 6, 3, 0, 3, 11);
     const p = new THREE.PMREMGenerator(this.renderer), t = p.fromScene(s, 0.03).texture;
     p.dispose(); return t;
   }
@@ -98,7 +99,7 @@ export class Stage {
       s.uniforms.uScan = this.u.uScan; s.uniforms.uRes = this.u.uRes;
       s.fragmentShader = s.fragmentShader
         .replace("void main() {", "uniform float uScan; uniform vec2 uRes;\nvoid main() {\n float cutL = uScan - gl_FragCoord.y/uRes.y; if(cutL<0.) discard;")
-        .replace("#include <dithering_fragment>", "#include <dithering_fragment>\n gl_FragColor.rgb += vec3(.78,1.,.45)*(smoothstep(.012,0.,cutL)*1.2+smoothstep(.14,0.,cutL)*.28);");
+        .replace("#include <dithering_fragment>", "#include <dithering_fragment>\n gl_FragColor.rgb += vec3(.75,.92,.35)*(smoothstep(.012,0.,cutL)*1.2+smoothstep(.14,0.,cutL)*.28);");
     };
     return m;
   }
@@ -106,20 +107,20 @@ export class Stage {
   private materials() {
     const P = (o: THREE.MeshPhysicalMaterialParameters) => new THREE.MeshPhysicalMaterial(o);
     return {
-      metal: P({ color: "#8d97ab", metalness: 1, roughness: 0.24 }), dark: P({ color: "#0a0d16", metalness: 0.2, roughness: 0.42, clearcoat: 0.5, clearcoatRoughness: 0.3 }),
-      glass: P({ color: "#020308", metalness: 0, roughness: 0.05, clearcoat: 1, clearcoatRoughness: 0.03 }), pcb: P({ color: "#0b1738", metalness: 0.3, roughness: 0.5, clearcoat: 0.4 }),
-      chip: P({ color: "#12172a", metalness: 0.7, roughness: 0.28 }), gold: P({ color: "#d6f07c", metalness: 1, roughness: 0.22 }),
-      glow: P({ color: "#1c2609", emissive: "#BFEA5A", emissiveIntensity: 1.35, roughness: 0.4 }),
-      shell: P({ color: "#dfe6f7", metalness: 0.12, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.12, iridescence: 0.7, iridescenceIOR: 1.5, iridescenceThicknessMinimum: 180, iridescenceThicknessMaximum: 520 }),
+      metal: P({ color: "#a2a5a3", metalness: 1, roughness: 0.24 }), dark: P({ color: "#141516", metalness: 0.25, roughness: 0.42, clearcoat: 0.5, clearcoatRoughness: 0.3 }),
+      glass: P({ color: "#020308", metalness: 0, roughness: 0.05, clearcoat: 1, clearcoatRoughness: 0.03 }), pcb: P({ color: "#1c2415", metalness: 0.3, roughness: 0.5, clearcoat: 0.4 }),
+      chip: P({ color: "#232625", metalness: 0.65, roughness: 0.28 }), gold: P({ color: "#cfe58a", metalness: 1, roughness: 0.22 }),
+      glow: P({ color: "#BFEA5A", emissive: "#7fb51f", emissiveIntensity: 0.45, roughness: 0.32, clearcoat: 0.6 }),
+      shell: P({ color: "#F1F1EA", metalness: 0, roughness: 0.34, clearcoat: 0.7, clearcoatRoughness: 0.25 }),
     } as Record<string, THREE.MeshPhysicalMaterial>;
   }
 
   private async load() {
     const css = getComputedStyle(document.documentElement);
-    const text = css.getPropertyValue("--font-geist").trim() || "sans-serif", display = css.getPropertyValue("--font-funnel").trim() || text;
+    const text = css.getPropertyValue("--font-geist").trim() || "sans-serif", display = css.getPropertyValue("--font-bricolage").trim() || text;
     const [glb] = await Promise.all([
       new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync("/3d/shry.glb"),
-      Promise.all([document.fonts.load(`500 40px ${display}`), document.fonts.load(`500 40px ${text}`), document.fonts.load(`600 40px ${text}`)]).catch(() => {}),
+      Promise.all([document.fonts.load(`650 40px ${display}`), document.fonts.load(`500 40px ${text}`), document.fonts.load(`600 40px ${text}`)]).catch(() => {}),
     ]);
     if (this.dead) return;
     const flat = this.materials(), scan = this.materials(); Object.values(scan).forEach((m) => this.scanned(m));
@@ -162,21 +163,19 @@ export class Stage {
     this.plan.add(new THREE.LineSegments(lg, blue(null)), paper); this.phone.add(this.plan);
 
     /* ---- objects ---- */
+    const ballMat = new THREE.MeshPhysicalMaterial({ color: "#BFEA5A", emissive: "#6b9a1a", emissiveIntensity: 0.5, roughness: 0.22, clearcoat: 1 });
     for (const n of OBJECTS) { this.objs[n] = new THREE.Group(); this.scene.add(this.objs[n]); }
     const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), Z = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
     {
-      const n = 27, im = new THREE.InstancedMesh(geo("block"), flat.shell.clone(), n), seeds = Array.from({ length: n }, (_, i) => { const r = (a: number) => { const s = Math.sin(i * a + a) * 43758.5; return s - Math.floor(s); }; return [r(12.9) - 0.5, r(78.2) - 0.5, r(37.7) - 0.5, r(9.1)]; });
-      for (let i = 0; i < n; i++) im.setColorAt(i, i % 7 === 3 ? LIME : i % 5 === 1 ? BLUE : i % 4 === 2 ? INDIGO : WHITE);
-      this.objs.blocks.add(im);
+      const names = ["w_base", "w_bar", "w_dots", "w_side", "w_card0", "w_card1", "w_card2", "w_panel", ...Array.from({ length: 7 }, (_, i) => `w_col${i}`), "w_btn"];
+      const bits = names.map((n, i) => { const g = part(n), r = (a: number) => { const v = Math.sin(i * a + a) * 43758.5; return v - Math.floor(v) - 0.5; }; this.objs.window.add(g); return { g, s: [r(12.9), r(78.2), r(37.7)] }; });
       this.anim.push((t) => {
-        const p = world.obj.blocks.p, live = smooth(world.obj.blocks.on);
-        if (!live) return;
-        for (let i = 0; i < n; i++) {
-          const s = seeds[i], a = smooth(p * 1.7 - s[3] * 0.7), far = 1 - a, gap = 0.99 + 0.07 * (0.5 + 0.5 * Math.sin(t * 0.8 + s[3] * 6)) + 0.18 * Math.abs(this.spin.vy + this.spin.vx);
-          V.set(((i % 3) - 1) * gap + s[0] * 9 * far, ((Math.floor(i / 3) % 3) - 1) * gap + s[1] * 7 * far, (Math.floor(i / 9) - 1) * gap + s[2] * 6 * far);
-          Q.setFromEuler(E.set(s[0] * 7 * far, s[1] * 7 * far, s[2] * 5 * far)); im.setMatrixAt(i, M.compose(V, Q, Z.setScalar(1)));
-        }
-        im.instanceMatrix.needsUpdate = true;
+        const o = world.obj.window; if (!o.on) return;
+        bits.forEach(({ g, s: q }, i) => {
+          const a = 1 - Math.pow(1 - clamp(o.p * 1.9 - i * 0.055), 3), f = 1 - a, lift = names[i].startsWith("w_col") ? 0.24 : names[i].startsWith("w_card") ? 0.2 + 0.05 * (i % 3) : i === 15 ? 0.34 : i ? 0.06 : 0, breathe = Math.sin(t * 0.9 + i) * 0.025 * (i ? 1 : 0);
+          g.position.set(q[0] * 9 * f, q[1] * 7 * f + (i ? 0 : -2 * f), (i ? 3 + q[2] * 5 : 0) * f + (lift + breathe) * a + (Math.abs(this.spin.vx) + Math.abs(this.spin.vy)) * 0.25 * i * a * 0.3);
+          g.rotation.set(q[1] * 4 * f, q[0] * 5 * f, q[2] * 3 * f); g.scale.setScalar(Math.max(0.001, smooth(a * 1.6)));
+        });
       });
     }
     {
@@ -190,13 +189,13 @@ export class Stage {
           V.set(sway * 0.8 + (i % 2 ? 1 : -1) * loose * 2.6, o * (1.72 + loose * 0.5), (i % 2 ? 1 : -1) * loose * 1.6);
           Q.setFromEuler(E.set(sway, (i % 2 ? Math.PI / 2 : 0) + sway + loose * 2, sway * 0.7)); im.setMatrixAt(i, M.compose(V, Q, Z.setScalar(0.83)));
           const pulse = Math.exp(-1.6 * Math.pow(((t * 0.45 + 0.1) % 1.5) * 5 - 1 - (n - 1 - i), 2)) * p;
-          im.setColorAt(i, c.copy(i % 2 ? BLUE : WHITE).lerp(LIME, pulse));
+          im.setColorAt(i, c.copy(i % 2 ? GRAPHITE : BONE).lerp(LIME, pulse));
         }
         im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true;
       });
     }
     {
-      const rings = ["ringA", "ringB", "ringC"].map((n) => part(n)), core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.62, 12), new THREE.MeshPhysicalMaterial({ color: "#BFEA5A", emissive: "#6fae12", emissiveIntensity: 0.55, roughness: 0.18, clearcoat: 1 }));
+      const rings = ["ringA", "ringB", "ringC"].map((n) => part(n)), core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.62, 12), ballMat);
       this.objs.gyro.add(...rings, core);
       this.anim.push((t) => {
         if (!world.obj.gyro.on) return;
@@ -206,34 +205,62 @@ export class Stage {
       });
     }
     {
-      const n = 520, im = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.052, 1, 4, 10).translate(0, 0.5, 0), new THREE.MeshPhysicalMaterial({ roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.1, metalness: 0.1 }), n);
-      const dir = Array.from({ length: n }, (_, i) => { const y = 1 - (2 * (i + 0.5)) / n, r = Math.sqrt(1 - y * y), a = i * 2.39996; return new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r); }), rot = dir.map((d) => new THREE.Quaternion().setFromUnitVectors(up, d)), c = new THREE.Color(), poke = new THREE.Vector3(), inv = new THREE.Quaternion();
-      this.objs.rods.add(im);
+      // pin board: noise settles into a tick, and the pointer presses the pins
+      const cx = 25, cy = 21, n = cx * cy, gap = 0.2, im = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.078, 1, 6, 12).rotateX(Math.PI / 2).translate(0, 0, 0.5), new THREE.MeshPhysicalMaterial({ roughness: 0.3, clearcoat: 0.8, clearcoatRoughness: 0.2 }), n);
+      const seg = (px: number, py: number, ax: number, ay: number, bx: number, by: number) => { const dx = bx - ax, dy = by - ay, k = clamp(((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)); return Math.hypot(px - ax - dx * k, py - ay - dy * k); };
+      const pins = Array.from({ length: n }, (_, i) => { const x = ((i % cx) - (cx - 1) / 2) * gap, y = (Math.floor(i / cx) - (cy - 1) / 2) * gap; return { x, y, tick: smooth(1.5 - Math.min(seg(x, y, -1.35, -0.1, -0.4, -1), seg(x, y, -0.4, -1, 1.45, 1.05)) * 4.2) }; });
+      const c = new THREE.Color(), hit = new THREE.Vector3(), board = new THREE.Mesh(plate(5.5, 4.7, 0.3), flat.dark); board.position.z = -0.02;
+      const back = part("w_base"); back.scale.set(1.06, 1.34, 1); back.position.z = -0.1;
+      this.objs.pins.add(im, back, board);
       this.anim.push((t) => {
-        if (!world.obj.rods.on) return;
-        const p = smooth(world.obj.rods.p), g = this.objs.rods;
-        poke.set(this.ptr.x * 1.1 - (g.position.x / this.wide) * 2, this.ptr.y - g.position.y / 5, 0.9).normalize().applyQuaternion(inv.copy(g.quaternion).invert());
+        const o = world.obj.pins, g = this.objs.pins; if (!o.on) return;
+        hit.set(this.ptr.x * this.wide * 0.5, this.ptr.y * 5, 1); g.updateWorldMatrix(true, false); g.worldToLocal(hit);
+        const form = smooth(o.p * 1.6 - 0.5) * (0.86 + 0.14 * Math.sin(t * 0.8));
         for (let i = 0; i < n; i++) {
-          const d = dir[i], w = Math.sin(d.x * 3.1 + t * 1.1) * Math.sin(d.y * 3.7 - t * 0.8) * Math.sin(d.z * 2.9 + t * 0.6), hit = Math.pow(Math.max(0, d.dot(poke)), 14), l = 0.5 + 0.42 * w + hit * 0.75;
-          im.setMatrixAt(i, M.compose(V.copy(d).multiplyScalar(1.05), rot[i], Z.set(1, Math.max(0.05, l * p), 1)));
-          im.setColorAt(i, c.copy(INDIGO).lerp(BLUE, smooth(l * 1.3)).lerp(LIME, smooth((w + 0.05) * 1.8 + hit)));
+          const q = pins[i], w = 0.5 + 0.5 * Math.sin(q.x * 1.7 + t * 1.2) * Math.cos(q.y * 1.9 - t * 0.9), r = (q.x - hit.x) ** 2 + (q.y - hit.y) ** 2, press = Math.exp(-r * 2.4);
+          const h = Math.max(0.06, mix(0.2 + w * 0.75, 0.16 + 0.1 * w + q.tick * 0.95, form) * smooth(o.p * 2) * (1 - 0.8 * press));
+          im.setMatrixAt(i, M.compose(V.set(q.x, q.y, 0), Q.identity(), Z.set(1, 1, h)));
+          im.setColorAt(i, c.copy(GRAPHITE).lerp(BONE, smooth(h * 0.9 + 0.12)).lerp(LIME, q.tick * form));
         }
         im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true;
       });
-      this.objs.rods.add(new THREE.Mesh(new THREE.SphereGeometry(1.08, 48, 32), flat.dark));
+    }
+
+    /* ---- marble run ---- */
+    {
+      const R = 2.5, PITCH = 3.1, TURNS = 3, a0 = -1.2, a1 = TURNS + 0.75, at = (u: number, r: number, dy = 0) => { const a = u * Math.PI * 2; return new THREE.Vector3(Math.sin(a) * r, -u * PITCH + dy, Math.cos(a) * r); };
+      class Rail extends THREE.Curve<THREE.Vector3> { constructor(private r: number, private dy: number) { super(); } getPoint(k: number) { return at(mix(a0, a1, k), this.r, this.dy); } }
+      const spinner = new THREE.Group(); this.track.add(spinner);
+      for (const [r, dy, w] of [[R - 0.24, -0.3, 0.055], [R + 0.24, -0.3, 0.055], [R, -0.52, 0.035]] as const) spinner.add(new THREE.Mesh(new THREE.TubeGeometry(new Rail(r, dy), 420, w, 8), w > 0.04 ? flat.shell : flat.metal));
+      const ties = 150, tie = new THREE.InstancedMesh(new THREE.BoxGeometry(0.6, 0.035, 0.07), flat.metal, ties), post = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.028, 0.028, 1, 8), flat.metal, 20);
+      for (let i = 0; i < ties; i++) { const u = mix(a0, a1, i / ties), a = u * Math.PI * 2; tie.setMatrixAt(i, M.compose(at(u, R, -0.4), Q.setFromAxisAngle(up, a + Math.PI / 2), Z.set(1, 1, 1))); }
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, (a1 - a0) * PITCH + 1.5, 32), flat.dark); col.position.y = (-(a0 + a1) * PITCH) / 2; spinner.add(col);
+      for (let i = 0; i < 20; i++) { const u = mix(a0, a1, (i + 0.5) / 20), a = u * Math.PI * 2; post.setMatrixAt(i, M.compose(at(u, R / 2, -0.52), new THREE.Quaternion().setFromUnitVectors(up, new THREE.Vector3(Math.sin(a), 0, Math.cos(a))), Z.set(1, R, 1))); }
+      spinner.add(tie, post);
+      // a gate at every step; its marks light up once the ball is through
+      const gates = Array.from({ length: TURNS + 1 }, (_, i) => { const g = part("ringC"), lamp = new THREE.Mesh(new THREE.TorusGeometry(0.86, 0.035, 10, 72), new THREE.MeshBasicMaterial({ color: "#2c2f2a", toneMapped: false })), h = new THREE.Group(); g.scale.setScalar(0.66); h.add(g, lamp); const u = i + 0.045, a = u * Math.PI * 2; h.position.copy(at(u, R, 0.05)); h.rotation.y = a + Math.PI / 2; spinner.add(h); return lamp.material as THREE.MeshBasicMaterial; });
+      const ball = new THREE.Mesh(new THREE.SphereGeometry(0.31, 48, 32), ballMat), mark = new THREE.Mesh(new THREE.TorusGeometry(0.31, 0.02, 8, 48), flat.dark), roll = new THREE.Group(); roll.add(ball, mark); roll.position.set(0, 0, R); this.track.add(roll);
+      const off = new THREE.Color("#2c2f2a"); let p0 = 0;
+      this.anim.push((t, dt) => {
+        const k = world.track; this.track.visible = k.on > 0.004; if (!this.track.visible) return;
+        p0 = damp(p0, k.p, 14, dt); const a = p0 * Math.PI * 2;
+        spinner.rotation.y = -a; spinner.position.y = p0 * PITCH; roll.rotation.z = -a * (R / 0.31);
+        gates.forEach((m, i) => m.color.copy(off).lerp(LIME, smooth((p0 - i) * 9 + 0.4)));
+        this.track.position.set(k.x, k.y, 0); this.track.scale.setScalar(k.s * smooth(k.on)); this.track.rotation.set(0.3 - this.ptr.y * 0.12, this.ptr.x * 0.16 - 0.5, 0.03);
+      });
     }
 
     /* ---- closing wordmark ---- */
-    const chrome = new THREE.MeshPhysicalMaterial({ color: "#c3cde6", metalness: 1, roughness: 0.17, clearcoat: 1, clearcoatRoughness: 0.05, iridescence: 0.5 }), w = part("wordmark", { ...flat, shell: chrome }), dot = new THREE.Mesh(new THREE.SphereGeometry(0.34, 48, 32), new THREE.MeshPhysicalMaterial({ color: "#BFEA5A", emissive: "#7fbf1c", emissiveIntensity: 0.6, roughness: 0.2, clearcoat: 1 }));
-    const bb = new THREE.Box3().setFromObject(w); w.position.x -= 0.4; dot.position.set(bb.max.x - 0.4 + 0.42, bb.min.y + 0.34, 0);
-    this.word.add(w, dot); this.word.userData = { dot, y: dot.position.y, width: bb.max.x - bb.min.x + 1.1 };
+    // letters and dot sit exactly where the logo file puts them
+    const w = part("wordmark"), dot = new THREE.Mesh(new THREE.SphereGeometry(0.379, 48, 32), ballMat); dot.position.set(3.404, -0.621, 0);
+    this.word.add(w, dot); this.word.userData = { dot, y: dot.position.y, width: 7.9 };
 
     /* ---- work gallery ---- */
     const loader = new THREE.TextureLoader();
     PROJECTS.forEach((p) => {
       const mk = (src: string, w: number, h: number, r: number, bend: number) => {
         const m = new THREE.ShaderMaterial({ vertexShader: panelVert, fragmentShader: panelFrag, transparent: true, toneMapped: false,
-          uniforms: { uMap: { value: null }, uSize: { value: new THREE.Vector2(w, h) }, uR: { value: r }, uOn: { value: 0 }, uLit: { value: 1 }, uSheen: { value: 0 }, uBend: { value: bend }, uV: { value: 0 }, uTint: { value: new THREE.Color(p.tint).convertLinearToSRGB() } } });
+          uniforms: { uMap: { value: null }, uSize: { value: new THREE.Vector2(w, h) }, uR: { value: r }, uOn: { value: 0 }, uLit: { value: 1 }, uSheen: { value: 0 }, uBend: { value: bend }, uV: { value: 0 } } });
         loader.load(src, (t) => { t.colorSpace = THREE.NoColorSpace; t.anisotropy = 8; m.uniforms.uMap.value = t; this.renderer.initTexture(t); });
         return { m, mesh: new THREE.Mesh(new THREE.PlaneGeometry(w, h, 40, 8), m) };
       };
@@ -283,11 +310,10 @@ export class Stage {
     this.canvas.style.transform = f.top ? `translate3d(0,${f.top}px,0)` : "none";
 
     // light: the crest leans toward the pointer
-    w.wave.c += P.x * 0.13; w.wave.a *= 1 + P.y * 0.12;
-    if (info.narrow) { w.wave.w *= 1.45; w.wave.a *= 0.8; }
-    this.u.uT.value = t; this.u.uWave.value.set(w.wave.y, w.wave.a, w.wave.c, w.wave.w); this.u.uGlow.value = w.wave.glow; this.u.uPlan.value = w.wave.plan; this.u.uPtr.value.set(P.x / 2 + 0.5, P.y / 2 + 0.5);
-    this.limeLight.position.set((w.wave.c - 0.5) * this.wide, (curve(w.wave.c, t) - 0.5) * 10 - 0.5, 4); this.limeLight.intensity = w.wave.glow * 60;
-    if (!this.ready) { this.phone.visible = this.gallery.visible = this.word.visible = false; this.renderer.render(this.scene, this.cam); return; }
+    lean.c = P.x * 0.13; lean.a = (1 + P.y * 0.12) * (info.narrow ? 0.8 : 1); lean.w = info.narrow ? 1.45 : 1;
+    this.u.uT.value = t; this.u.uWave.value.set(w.wave.y, w.wave.a * lean.a, w.wave.c + lean.c, w.wave.w * lean.w); this.u.uGlow.value = w.wave.glow; this.u.uPlan.value = w.wave.plan; this.u.uPtr.value.set(P.x / 2 + 0.5, P.y / 2 + 0.5);
+    this.limeLight.position.set((w.wave.c + lean.c - 0.5) * this.wide, (curve(w.wave.c + lean.c, t) - 0.5) * 10 - 0.5, 4); this.limeLight.intensity = w.wave.glow * 20;
+    if (!this.ready) { this.phone.visible = this.gallery.visible = this.word.visible = this.track.visible = false; this.renderer.render(this.scene, this.cam); return; }
 
     // drag to spin
     const sp = this.spin; sp.vx = damp(sp.vx + input.spinX, 0, 2.2, dt); sp.vy = damp(sp.vy + input.spinY, 0, 2.2, dt); input.spinX = input.spinY = 0;
@@ -326,7 +352,9 @@ export class Stage {
     for (const n of OBJECTS) {
       const o = w.obj[n], g = this.objs[n]; g.visible = o.on > 0.004; if (!g.visible) continue;
       g.position.set(o.x, o.y + Math.sin(t * 0.7) * 0.08, 0); g.scale.setScalar(o.s * smooth(o.on));
-      g.rotation.set(0.42 - P.y * 0.25 + sp.x, t * (n === "links" ? 0.25 : 0.16) + P.x * 0.35 + sp.y + (1 - o.on) * 2.2, n === "links" ? 0.42 : 0);
+      const face = n === "window" || n === "pins"; // these have a front, so they sway instead of turning
+      g.rotation.set((face ? 0.2 : 0.42) - P.y * 0.25 + sp.x, (face ? -0.42 + Math.sin(t * 0.4) * 0.1 : t * (n === "links" ? 0.25 : 0.16)) + P.x * 0.35 + sp.y + (1 - o.on) * (face ? 1.1 : 2.2), n === "links" ? 0.42 : 0);
+      if (face && Math.abs(sp.vy) < 0.05) sp.y = damp(sp.y, Math.round(sp.y / (Math.PI * 2)) * Math.PI * 2, 1.5, dt);
     }
     for (const a of this.anim) a(t, dt);
 

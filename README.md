@@ -12,17 +12,20 @@ Before launch, edit `src/content/site.ts`:
 
 ## Design system
 
-One idea: light turns a drawing into a real product. Dark sections look through to one fixed 3D stage; light sections are plain, fast HTML.
+Everything comes from the logo: obsidian `#08090B`, warm white `#F5F5F0`, one lime `#BFEA5A`, and Bricolage Grotesque. The logo's dot is the light source. It lifts drawings into real products, rolls down the marble run through the four steps, and lands back in the wordmark. No other hues, no hue-to-hue gradients, no full stop at the end of a headline.
+
+Dark sections look through to one fixed 3D stage; light sections are plain, fast HTML.
 
 - `src/gl/stage.ts`: the Three.js engine (one canvas for the whole site). It pauses when no dark section is on screen and lowers its resolution when frames run long.
 - `src/gl/world.ts`: what the stage should show. Sections call `drive(el, fn)` and write to `world` each frame; GSAP ScrollTrigger timelines supply the values.
 - `src/gl/ui.ts`: the app inside the 3D phone, drawn in code as a finished screen, loose cards and a blueprint.
 - `assets3d/build.py`: models every object in Blender and writes the GLB. The site ships it compressed as `public/3d/shry.glb`:
 
-      pip install bpy
-      python assets3d/build.py BricolageGrotesque-ExtraBold.ttf raw.glb
+      pip install bpy skia-pathops
+      python assets3d/build.py public/brand/shry-logo-dark.svg raw.glb
       npx @gltf-transform/cli optimize raw.glb public/3d/shry.glb --compress meshopt --flatten false --join false --simplify false --instance false --palette false
 
+- `src/components/Logo.tsx`: the wordmark from `public/brand`, used in the nav and the still footer. The 3D wordmark is extruded from the same file.
 - `html.gl` is set before first paint when WebGL2 is available and motion is allowed. Without it, every section has a still version (`.still`).
-- Type: Funnel Display (`t0` to `t4`) and Geist, self-hosted in `src/fonts`.
+- Type: Bricolage Grotesque (`t0` to `t4`) and Geist, self-hosted in `src/fonts`.
 - Images need a small variant next to them: `hero.webp` (1440w) and `hero-sm.webp` (800w); phone screenshots `mobile-sm.webp` (360w).

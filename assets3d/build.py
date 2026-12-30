@@ -1,7 +1,7 @@
-"""Models every 3D asset on the site. Run: python assets3d/build.py <font.ttf> <out.glb>   (needs `pip install bpy`)
+"""Models every 3D asset on the site. Run: python assets3d/build.py public/brand/shry-logo-dark.svg <out.glb>   (needs `pip install bpy skia-pathops`)
 Blender axes: X right, Z up, front faces -Y. The glTF exporter turns that into three.js Y-up, front +Z."""
-import bpy, math, sys
-FONT, OUT = sys.argv[-2], sys.argv[-1]
+import bpy, math, re, sys
+LOGO, OUT = sys.argv[-2], sys.argv[-1]
 bpy.ops.wm.read_factory_settings(use_empty=True)
 col = bpy.context.scene.collection
 
@@ -98,18 +98,19 @@ for r in range(7):
 join("data", parts)
 
 # service pieces
-s = .46
-v = [(x*s, y*s, z*s) for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)]
-import bmesh
-bm = bmesh.new(); bmesh.ops.create_cube(bm, size=2*s)
-bmesh.ops.inset_individual(bm, faces=bm.faces[:], thickness=.13, depth=0)
-inner = [f for f in bm.faces if abs(max(abs(f.calc_center_median()[i]) for i in range(3))-s) < 1e-4 and f.calc_area() < (2*s-.2)**2+.01 and all(abs(c) < 1e-4 for c in sorted(map(abs, f.calc_center_median()))[:2])]
-bmesh.ops.inset_individual(bm, faces=inner, thickness=.055, depth=-.06)
-me = bpy.data.meshes.new("block"); bm.to_mesh(me); o = bpy.data.objects.new("blk", me); col.objects.link(o); me.materials.append(SHELL)
-for p in me.polygons: p.use_smooth = True
-b = o.modifiers.new("b", "BEVEL"); b.width = .024; b.segments = 3; b.limit_method = "ANGLE"; b.angle_limit = math.radians(30)
-w = o.modifiers.new("w", "WEIGHTED_NORMAL"); w.weight = 100
-join("block", [o])
+# a product window that assembles itself: every part is its own node, already in its final place
+def solo(name, *a, **k): join(name, [slab(name, *a, **k)])
+solo("w_base", 5.2, 3.5, .16, .24, DARK, .03, (0, 0, 0))
+solo("w_bar", 4.96, .34, .07, .12, CHIP, .015, (0, -.12, 1.46))
+join("w_dots", [cyl(.055, .05, (-2.28+i*.18, -.17, 1.46), GLOW if i == 0 else SHELL, .01, 20) for i in range(3)])
+join("w_side", [slab("a", .98, 2.86, .08, .12, CHIP, .015, (-1.99, -.13, -.2))] + [slab("r", .66-.12*(i % 2), .1, .04, .045, GLOW if i == 1 else METAL, .01, (-2.03-.06*(i % 2), -.19, .95-i*.3), n=5) for i in range(6)])
+for i in range(3):
+    solo_x = -.72+i*1.22
+    join(f"w_card{i}", [slab("c", 1.1, .74, .12, .1, SHELL if i != 1 else GLOW, .025, (solo_x, -.15, .86)), slab("l", .5, .07, .02, .03, DARK, 0, (solo_x-.2, -.22, 1.04), n=4), slab("m", .72, .17, .02, .05, DARK, 0, (solo_x-.09, -.22, .72), n=4)])
+solo("w_panel", 3.54, 1.72, .08, .14, CHIP, .02, (.5, -.13, -.66))
+for i, h in enumerate((.42, .66, .54, .88, .76, 1.12, 1.32)):
+    solo(f"w_col{i}", .3, h, .2, .06, GLOW if i == 6 else SHELL, .025, (-.86+i*.45, -.24, -1.38+h/2))
+solo("w_btn", 1.3, .42, .2, .2, SHELL, .04, (2.15, -.34, -1.62))
 
 def sweep(name, path, prof, m):
     """Closed sweep of a 2D profile (radial, axial) along a closed path of (point, outward) in the XZ plane."""
@@ -135,9 +136,45 @@ def gimbal(name, R, w, t, ticks):
     return join(name, ps)
 gimbal("ringA", 1.95, .34, .12, 60); gimbal("ringB", 1.55, .28, .1, 50); gimbal("ringC", 1.18, .22, .09, 40)
 
-# wordmark
-cu = bpy.data.curves.new("wm", "FONT"); cu.body = "SHRY"; cu.font = bpy.data.fonts.load(FONT); cu.size = 2.6; cu.space_character = 1.02
-cu.extrude = .26; cu.bevel_depth = .045; cu.bevel_resolution = 3; cu.resolution_u = 10; cu.align_x = "CENTER"; cu.align_y = "CENTER"
+# wordmark: the logo file itself, extruded
+svg = open(LOGO).read(); K = 1/330
+cu = bpy.data.curves.new("wm", "CURVE"); cu.dimensions = "2D"; cu.fill_mode = "BOTH"
+cu.extrude = .26; cu.bevel_depth = .035; cu.bevel_resolution = 2; cu.resolution_u = 5; cu.offset = -.03
+box = [float(v) for v in re.search(r'viewBox="([^"]+)"', svg).group(1).split()]; CX, CY = box[2]/2, box[3]/2
+tx, ty = [float(v) for v in re.search(r"translate\(([\d.]+), ?([\d.]+)\)", svg).groups()]
+def spline(pts):
+    """pts: list of (handle_in, point, handle_out) in SVG units."""
+    sp = cu.splines.new("BEZIER"); sp.bezier_points.add(len(pts)-1); sp.use_cyclic_u = True
+    f = lambda p: ((p[0]-CX)*K, (CY-p[1])*K, 0)
+    for b, (a, p, c) in zip(sp.bezier_points, pts):
+        b.handle_left_type = b.handle_right_type = "FREE"; b.handle_left, b.co, b.handle_right = f(a), f(p), f(c)
+import pathops
+raw = pathops.Path(); pen = raw.getPen(); cur = None
+for c, a in re.findall(r"([MQLHVZ])([^MQLHVZ]*)", re.search(r'<path [^>]*?d="([^"]+)"', svg).group(1)):
+    n = [float(v) for v in re.findall(r"-?\d*\.?\d+", a)]
+    if c == "M":
+        if cur: pen.closePath()
+        cur = (n[0], n[1]); pen.moveTo(cur)
+    elif c == "Q":
+        for i in range(0, len(n), 4): cur = (n[i+2], n[i+3]); pen.qCurveTo((n[i], n[i+1]), cur)
+    elif c in "LHV" and c != "Z":
+        for p in ([(n[0], cur[1])] if c == "H" else [(cur[0], n[0])] if c == "V" else list(zip(n[::2], n[1::2]))): cur = p; pen.lineTo(p)
+pen.closePath(); raw.simplify(fix_winding=True)   # merges overlapping strokes such as the H crossbar
+lerp = lambda a, b, t: (a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t)
+def close(pts):
+    if math.dist(pts[0][1], pts[-1][1]) < .5: pts[0][0] = pts.pop()[0]
+    else: pts[-1][2] = lerp(pts[-1][1], pts[0][1], 1/3); pts[0][0] = lerp(pts[-1][1], pts[0][1], 2/3)
+    spline([[(q[0]+tx, q[1]+ty) for q in t] for t in pts])
+pts = []
+for verb, a in raw.segments:
+    if verb == "moveTo": pts = [[a[0]]*3]
+    elif verb == "lineTo": u = pts[-1][1]; pts[-1][2] = lerp(u, a[0], 1/3); pts.append([lerp(u, a[0], 2/3), a[0], a[0]])
+    elif verb == "qCurveTo":
+        offs = list(a[:-1])
+        for k, q in enumerate(offs):
+            u = pts[-1][1]; e = a[-1] if k == len(offs)-1 else lerp(q, offs[k+1], .5)
+            pts[-1][2] = lerp(u, q, 2/3); pts.append([lerp(e, q, 2/3), e, e])
+    elif verb == "closePath": close(pts)
 o = bpy.data.objects.new("wm", cu); col.objects.link(o); o.rotation_euler = (math.pi/2, 0, 0); bpy.context.view_layer.update()
 me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); me.transform(o.matrix_world); bpy.data.objects.remove(o)
 me.materials.clear(); me.materials.append(SHELL); o = bpy.data.objects.new("wordmark", me); col.objects.link(o)

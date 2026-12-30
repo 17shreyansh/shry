@@ -191,7 +191,7 @@ export function ContactForm() {
 
       {status === "error" && <p role="alert" className="rounded-[14px] bg-[#fbe6e1] px-5 py-4 text-[#7d2010]">{msg}</p>}
       {status === "unconfigured" && (
-        <div role="status" className="rounded-[14px] bg-card p-6 ring-1 ring-[#aeb6c8]">
+        <div role="status" className="rounded-[14px] bg-card p-6 ring-1 ring-[#b3b5a9]">
           <p className="font-medium">We couldn&apos;t send the form just now, but nothing you wrote is lost.</p>
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <a href={mailto} className="btn">Send it by email instead</a>

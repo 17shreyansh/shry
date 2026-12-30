@@ -80,7 +80,7 @@ export function Hero() {
     <section ref={root} className="dark scene" style={{ "--len": "680svh" } as React.CSSProperties} aria-label="Introduction">
       <div className="pin">
         <div ref={copy} className="flex min-h-[70svh] flex-col items-center justify-center px-[var(--gutter)] pb-[9svh] text-center [.gl_&]:absolute [.gl_&]:inset-0">
-          <h1 data-in className="t0 max-w-[17ch]">We engineer the software businesses run on.</h1>
+          <h1 data-in className="t0 max-w-[17ch]">We engineer the software businesses run on</h1>
           <p data-in className="lead mt-7 !max-w-[31rem]">Websites, apps, SaaS and AI automation. Designed, built and kept running by one senior team.</p>
           <div data-in className="mt-9 flex flex-wrap justify-center gap-3">
             <Link href="/contact" className="btn">Start a project</Link>
@@ -90,15 +90,15 @@ export function Hero() {
 
         <div className="wrap [.gl_&]:contents">
           <div className="cap mt-10 max-w-[21rem] md:bottom-[13svh] md:left-[var(--edge)] [.gl_&]:max-md:inset-x-[var(--gutter)] [.gl_&]:max-md:bottom-[5svh] [.gl_&]:mt-0" data-on={on(1)}>
-            <h2 className="t2">First, a drawing.</h2>
+            <h2 className="t2">First, a drawing</h2>
             <p className="lead mt-3">Every screen and every step is planned with you before a line of code exists.</p>
           </div>
           <div className="cap mt-10 max-w-[21rem] md:bottom-[13svh] md:right-[var(--edge)] [.gl_&]:max-md:inset-x-[var(--gutter)] [.gl_&]:max-md:bottom-[5svh] [.gl_&]:mt-0" data-on={on(2)}>
-            <h2 className="t2">Then, the real thing.</h2>
+            <h2 className="t2">Then, the real thing</h2>
             <p className="lead mt-3">Working software you can hold and use at each stage, not a reveal at the end.</p>
           </div>
           <div className="cap mt-10 max-w-[27rem] md:left-[var(--edge)] md:top-1/2 md:w-[36vw] cap-mid [.gl_&]:max-md:inset-x-[var(--gutter)] [.gl_&]:max-md:bottom-[4svh] [.gl_&]:mt-0" data-on={on(3)}>
-            <h2 className="t2 mb-6 max-md:!text-[1.9rem]">We build every layer.</h2>
+            <h2 className="t2 mb-6 max-md:!text-[1.9rem]">We build every layer</h2>
             <div className="border-b border-white/15">
               {LAYERS.map((l, i) => (
                 <div key={l.name} className="layer-row max-md:!py-2.5" data-on={layer === i} onPointerEnter={() => { hover.current = i; setLayer(i); }} onPointerLeave={() => { hover.current = -1; }}>

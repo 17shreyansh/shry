@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 export default function Page() {
   return (
     <>
-      <PageHero exhibit="gyro" path="/process" crumbs={[{ label: "Home", href: "/" }, { label: "Process" }]} lines={["Four steps.", "No surprises."]} lead="You always know what's happening, what you'll get and what we need from you." />
+      <PageHero exhibit="track" path="/process" crumbs={[{ label: "Home", href: "/" }, { label: "Process" }]} lines={["Four steps.", "No surprises."]} lead="You always know what's happening, what you'll get and what we need from you." />
       <Light>
       <ol className="wrap pt-[var(--space)]">
         {PROCESS_PAGE.map((p, n) => (

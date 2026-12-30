@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { has3D } from "@/lib/gsap";
+import { Logo } from "@/components/Logo";
 import { clamp, drive, world } from "@/gl/world";
 
 /** Slot in the footer where the 3D wordmark stands up and its full stop drops in. */
@@ -16,5 +17,5 @@ export function Closing() {
       Object.assign(world.word, { on: clamp((1.12 - mid) / 0.5), y: 5 - mid * 10, s: 1 });
     });
   }, []);
-  return <div ref={slot} aria-hidden className="grid h-[44svh] place-items-center md:h-[62svh]"><span className="still font-display text-[27vw] leading-none tracking-[-0.06em]">SHRY.</span></div>;
+  return <div ref={slot} aria-hidden className="grid h-[44svh] place-items-center md:h-[62svh]"><span className="still"><Logo className="!h-[24vw]" /></span></div>;
 }

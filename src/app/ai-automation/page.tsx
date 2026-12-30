@@ -21,7 +21,7 @@ export default function Page() {
   return (
     <>
       <JsonLd data={{ "@type": "Service", name: "AI Automation & Workflow Integration", description: metadata.description, provider: { "@type": "Organization", name: "SHRY", url: "https://shry.in/" }, areaServed: { "@type": "Country", name: "India" } }} />
-      <PageHero exhibit="rods" path="/ai-automation" crumbs={[{ label: "Home", href: "/" }, { label: "Services", href: "/services" }, { label: "AI & Automation" }]} lines={["Less repetitive", "work, better", "systems."]} lead="We use AI where it genuinely helps: on frequent, consistent, tedious work, inside the software you already use." />
+      <PageHero exhibit="pins" path="/ai-automation" crumbs={[{ label: "Home", href: "/" }, { label: "Services", href: "/services" }, { label: "AI & Automation" }]} lines={["Less repetitive", "work, better", "systems."]} lead="We use AI where it genuinely helps: on frequent, consistent, tedious work, inside the software you already use." />
       <Light>
       <Section id="loop" title="A person stays in the loop." lead="Automation does the repetitive part. Someone on your team approves anything that matters before it goes out.">
         <Workflow />

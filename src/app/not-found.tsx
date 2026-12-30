@@ -4,7 +4,7 @@ import { PageHero } from "@/components/PageHero";
 export default function NotFound() {
   return (
     <>
-      <PageHero exhibit="blocks" path="/" crumbs={[{ label: "Home", href: "/" }, { label: "Not found" }]} lines={["This page", "isn't here."]} lead="It may have moved, or the link may be wrong." actions={<Link href="/" className="btn">Back to home</Link>} />
+      <PageHero exhibit="links" path="/" crumbs={[{ label: "Home", href: "/" }, { label: "Not found" }]} lines={["This page", "isn't here."]} lead="It may have moved, or the link may be wrong." actions={<Link href="/" className="btn">Back to home</Link>} />
     </>
   );
 }

@@ -7,7 +7,7 @@ import { Tilt } from "@/components/Tilt";
 import { Footer } from "@/components/Footer";
 import { SITE } from "@/content/site";
 
-const funnel = localFont({ src: "../fonts/funnel.woff2", weight: "300 800", variable: "--font-funnel", display: "swap" });
+const bricolage = localFont({ src: "../fonts/bricolage.woff2", weight: "200 800", variable: "--font-bricolage", display: "swap" });
 const geist = localFont({ src: "../fonts/geist.woff2", weight: "100 900", variable: "--font-geist", display: "swap" });
 
 export const metadata: Metadata = {
@@ -29,7 +29,7 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image" },
 };
 
-export const viewport: Viewport = { themeColor: "#04060A" };
+export const viewport: Viewport = { themeColor: "#08090B" };
 
 const jsonLd = {
   "@context": "https://schema.org",
@@ -70,7 +70,7 @@ const GL_CHECK = `try{if(!matchMedia("(prefers-reduced-motion: reduce)").matches
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${funnel.variable} ${geist.variable}`}>
+    <html lang="en" suppressHydrationWarning className={`${bricolage.variable} ${geist.variable}`}>
       <head><script dangerouslySetInnerHTML={{ __html: GL_CHECK }} /></head>
       <body>
         <StageHost />
