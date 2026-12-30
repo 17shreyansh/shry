@@ -149,10 +149,10 @@ export function ContactForm() {
 
   if (status === "sent") {
     return (
-      <div role="status" className="rounded-[clamp(16px,2vw,28px)] bg-lime p-8 md:p-12">
+      <div role="status" className="rounded-[clamp(16px,2vw,28px)] bg-ink text-white p-8 md:p-12">
         <h2 className="t3">Thanks{formData.name ? `, ${formData.name.trim().split(" ")[0]}` : ""}. We&apos;ve got your details.</h2>
         <p className="mt-4 max-w-[34rem] text-[1.08rem] leading-relaxed">We&apos;ll reply to {formData.email} to arrange a conversation about {selectedTopic ? selectedTopic.toLowerCase().replace("ai ", "AI ").replace("apis", "APIs") : "your project"}.</p>
-        <button type="button" onClick={handleReset} className="btn mt-8">Send another enquiry</button>
+        <button type="button" onClick={handleReset} className="btn btn-line mt-8">Send another enquiry</button>
       </div>
     );
   }
@@ -191,7 +191,7 @@ export function ContactForm() {
 
       {status === "error" && <p role="alert" className="rounded-[14px] bg-[#fbe6e1] px-5 py-4 text-[#7d2010]">{msg}</p>}
       {status === "unconfigured" && (
-        <div role="status" className="rounded-[14px] bg-card p-6 ring-1 ring-[#b4bdac]">
+        <div role="status" className="rounded-[14px] bg-card p-6 ring-1 ring-[#aeb6c8]">
           <p className="font-medium">We couldn&apos;t send the form just now, but nothing you wrote is lost.</p>
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <a href={mailto} className="btn">Send it by email instead</a>

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Light } from "@/components/Light";
 import { PageHero } from "@/components/PageHero";
 import { JsonLd } from "@/components/JsonLd";
 import { Section } from "@/components/Section";
@@ -29,15 +30,17 @@ const META: Record<string, { title: string; description: string }> = {
 
 export function generateStaticParams() { return SERVICES.map((s) => ({ slug: s.slug })); }
 
-export function generateMetadata({ params }: { params: { slug: string } }): Metadata {
-  const s = SERVICES.find((x) => x.slug === params.slug);
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const s = SERVICES.find((x) => x.slug === slug);
   if (!s) return {};
   const meta = META[s.slug] ?? { title: s.name, description: s.intro };
   return { title: meta.title, description: meta.description, alternates: { canonical: `/services/${s.slug}` } };
 }
 
-export default function Page({ params }: { params: { slug: string } }) {
-  const i = SERVICES.findIndex((x) => x.slug === params.slug);
+export default async function Page({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const i = SERVICES.findIndex((x) => x.slug === slug);
   if (i < 0) notFound();
   const s = SERVICES[i];
   const next = SERVICES[(i + 1) % SERVICES.length];
@@ -49,9 +52,10 @@ export default function Page({ params }: { params: { slug: string } }) {
   return (
     <>
       <JsonLd data={{ "@type": "Service", name: s.name, description: s.intro, provider: { "@type": "Organization", name: "SHRY", url: "https://shry.in/" }, areaServed: { "@type": "Country", name: "India" } }} />
-      <PageHero path={`/services/${s.slug}`} crumbs={[{ label: "Home", href: "/" }, { label: "Services", href: "/services" }, { label: s.shortName }]} lines={s.headline} lead={s.intro} phone={`/work/${{ build: "mycloudpg", connect: "leadora", operate: "nirmanveda" }[s.slug]}/mobile-sm.webp`} />
+      <PageHero exhibit={({ build: "blocks", connect: "links", operate: "gyro" } as const)[s.slug]} path={`/services/${s.slug}`} crumbs={[{ label: "Home", href: "/" }, { label: "Services", href: "/services" }, { label: s.shortName }]} lines={s.headline} lead={s.intro} />
+      <Light>
 
-      <Section id="included" tight title="What's included.">
+      <Section id="included" title="What's included.">
         <ul className="rows">
           {s.includes.map((x) => <li key={x.title} className="grid gap-x-12 gap-y-2 py-7 lg:grid-cols-12"><h3 className="t3 lg:col-span-6">{x.title}</h3><p className="text-[1.08rem] leading-relaxed text-mute lg:col-span-6">{x.text}</p></li>)}
         </ul>
@@ -72,6 +76,7 @@ export default function Page({ params }: { params: { slug: string } }) {
       <nav aria-label="More services" className="wrap pb-[var(--space)]">
         <ul className="rows">{[next, prev].map((x) => <li key={x.slug}><Link href={`/services/${x.slug}`} className="fill-row t3 py-8 transition-[padding] duration-500 ease-out hover:px-5 md:hover:px-8">{x.shortName}</Link></li>)}</ul>
       </nav>
+      </Light>
       <CTA topic={s.shortName} label={`Discuss ${s.shortName.toLowerCase()}`} />
     </>
   );

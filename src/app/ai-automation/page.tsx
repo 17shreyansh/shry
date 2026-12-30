@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Light } from "@/components/Light";
 import { PageHero } from "@/components/PageHero";
 import { JsonLd } from "@/components/JsonLd";
 import { Section } from "@/components/Section";
@@ -20,8 +21,9 @@ export default function Page() {
   return (
     <>
       <JsonLd data={{ "@type": "Service", name: "AI Automation & Workflow Integration", description: metadata.description, provider: { "@type": "Organization", name: "SHRY", url: "https://shry.in/" }, areaServed: { "@type": "Country", name: "India" } }} />
-      <PageHero path="/ai-automation" crumbs={[{ label: "Home", href: "/" }, { label: "Services", href: "/services" }, { label: "AI & Automation" }]} lines={["Less repetitive", "work, better", "systems."]} lead="We use AI where it genuinely helps: on frequent, consistent, tedious work, inside the software you already use." />
-      <Section id="loop" tight title="A person stays in the loop." lead="Automation does the repetitive part. Someone on your team approves anything that matters before it goes out.">
+      <PageHero exhibit="rods" path="/ai-automation" crumbs={[{ label: "Home", href: "/" }, { label: "Services", href: "/services" }, { label: "AI & Automation" }]} lines={["Less repetitive", "work, better", "systems."]} lead="We use AI where it genuinely helps: on frequent, consistent, tedious work, inside the software you already use." />
+      <Light>
+      <Section id="loop" title="A person stays in the loop." lead="Automation does the repetitive part. Someone on your team approves anything that matters before it goes out.">
         <Workflow />
       </Section>
       <Section id="examples" tight title="Four places to start.">
@@ -43,6 +45,7 @@ export default function Page() {
       </Section>
       <Section id="ahead" tight title="Where this could go." lead="Longer term, we'd like to build a platform that coordinates AI agents on behalf of businesses. That's a direction we're working toward, not a product you can buy today. What we offer now is the practical work above." />
       <div className="[&>section]:!pt-0"><FAQ items={AI_FAQ} /></div>
+      </Light>
       <CTA topic="AI & automation" title="Have a repetitive process?" text="Describe it and we'll tell you honestly whether automation or AI is worth it." />
     </>
   );

@@ -31,13 +31,13 @@ export function Planner() {
     <div>
       <form onSubmit={(e) => { e.preventDefault(); run(idea); }}>
         <label htmlFor="idea" className="sr-only">What do you want to build?</label>
-        <div className="rounded-[clamp(18px,2vw,28px)] bg-card p-3 ring-1 ring-[#b4bdac] focus-within:ring-2 focus-within:ring-ink md:p-4">
+        <div className="rounded-[clamp(18px,2vw,28px)] bg-card p-3 ring-1 ring-[#aeb6c8] transition-shadow focus-within:shadow-[0_0_0_5px_rgb(61_107_255/0.18),0_30px_80px_-30px_rgb(43_80_240/0.55)] focus-within:ring-[#2b50f0] md:p-4">
           <textarea
             id="idea" rows={2} value={idea} maxLength={800} aria-describedby="idea-err"
             onChange={(e) => setIdea(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); run(idea); } }}
             placeholder="A booking app for my salon chain…"
-            className="t3 block w-full resize-none bg-transparent p-3 !font-medium outline-none placeholder:text-[#6d776a]"
+            className="t3 block w-full resize-none bg-transparent p-3 !font-medium outline-none placeholder:text-[#69728a]"
           />
           <div className="flex justify-end"><button type="submit" className="btn max-sm:w-full">Plan it</button></div>
         </div>
@@ -53,10 +53,10 @@ export function Planner() {
             <h3 className="t3">{b.title}, about {total} weeks</h3>
             <ol className="mt-7 flex flex-col gap-1.5 md:flex-row">
               {b.phases.map((p) => (
-                <li key={p.name} className="min-w-0 rounded-2xl bg-lime p-5" style={{ flex: `${p.weeks + 2} 1 0%` }}>
+                <li key={p.name} className="min-w-0 tilt rounded-2xl bg-ink p-5 text-white" style={{ flex: `${p.weeks + 2} 1 0%` }}>
                   <p className="font-semibold">{p.name}</p>
                   <p>{p.weeks} {p.weeks === 1 ? "week" : "weeks"}</p>
-                  <p className="mt-3 text-[0.95rem] leading-snug">{p.deliverable}</p>
+                  <p className="mt-3 text-[0.95rem] leading-snug text-white/75">{p.deliverable}</p>
                 </li>
               ))}
             </ol>

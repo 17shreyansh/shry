@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Light } from "@/components/Light";
 import { PageHero } from "@/components/PageHero";
 import { Section } from "@/components/Section";
 import { TeamSection } from "@/components/TeamSection";
@@ -26,11 +27,12 @@ const socials = FOUNDER.socials.filter((s) => s.href.startsWith("mailto:") || ne
 export default function AboutPage() {
   return (
     <>
-      <PageHero
+      <PageHero exhibit="inside"
         path="/about" crumbs={[{ label: "Home", href: "/" }, { label: "About" }]} lines={["Technology", "should work in", "the real world."]}
         lead="SHRY brings software development, systems integration, AI automation and ongoing support together, so businesses have one technology partner instead of several vendors."
       />
-      <Section id="approach" tight title="Built around your business." lead="We started SHRY because most businesses don't need more software. They need the right software, connected to the tools they use every day and backed by people who keep it working.">
+      <Light>
+      <Section id="approach" title="Built around your business." lead="We started SHRY because most businesses don't need more software. They need the right software, connected to the tools they use every day and backed by people who keep it working.">
         <dl className="rows">
           {PRINCIPLES.map(([t, d]) => <div key={t} className="grid gap-x-12 gap-y-2 py-7 lg:grid-cols-12"><dt className="t3 lg:col-span-6">{t}</dt><dd className="text-[1.08rem] leading-relaxed text-mute lg:col-span-6">{d}</dd></div>)}
         </dl>
@@ -49,6 +51,7 @@ export default function AboutPage() {
       <Section id="sectors" tight title="Industries we've worked in.">
         <ul className="t3 flex flex-wrap gap-x-[0.5em] gap-y-1">{SECTORS.map((s, i) => <li key={s}>{s}{i < SECTORS.length - 1 && ","}</li>)}</ul>
       </Section>
+      </Light>
       <CTA title="Have a project in mind?" text="A business website, custom software, AI automation or ongoing support: tell us what your business needs." label="Discuss your project" />
     </>
   );
