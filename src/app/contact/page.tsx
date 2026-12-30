@@ -11,44 +11,32 @@ export const metadata: Metadata = {
   alternates: { canonical: "/contact" },
 };
 
-const breadcrumbJsonLd = {
-  "@context": "https://schema.org",
-  "@type": "BreadcrumbList",
-  itemListElement: [
-    { "@type": "ListItem", position: 1, name: "Home", item: "https://shry.in/" },
-    { "@type": "ListItem", position: 2, name: "Contact", item: "https://shry.in/contact" },
-  ],
-};
-
 const NEXT = ["You send us a few details.", "We reply to arrange a conversation.", "We follow with a written summary and a suggested approach."];
 
 export default function Page() {
-  const details = [
-    ["Email", SITE.email, SITE.email && `mailto:${SITE.email}`],
-    ["Phone", SITE.phone, SITE.phone && `tel:${SITE.phone.replace(/\s/g, "")}`],
-    ["Location", SITE.location, ""],
-  ].filter(([, v]) => v);
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />
-      <PageHero crumbs={[{ label: "Home", href: "/" }, { label: "Contact" }]} eyebrow="Start a conversation" lines={["Have something", "important to build?"]} lead="Tell us what your business needs. We'll help you understand the right technical approach." visual="contact" />
-      <section className="section-pad">
-        <div className="container grid gap-16 lg:grid-cols-12">
-          <div className="lg:col-span-7"><Suspense fallback={null}><ContactForm /></Suspense></div>
-          <aside className="space-y-12 lg:col-span-4 lg:col-start-9">
-            <div>
-              <p className="label">What happens next</p>
-              <ol className="mt-5 space-y-4">{NEXT.map((t, n) => <li key={t} className="flex gap-4 border-t hairline pt-4"><span className="font-mono text-accent">0{n + 1}</span><span>{t}</span></li>)}</ol>
-            </div>
-            {details.length > 0 && (
-              <dl className="space-y-4">
-                {details.map(([k, v, h]) => <div key={k}><dt className="label">{k}</dt><dd className="mt-1 text-lg">{h ? <a className="underline-offset-4 hover:underline" href={h}>{v}</a> : v}</dd></div>)}
-              </dl>
-            )}
-            <p className="text-sm text-mute">{SITE.reach}</p>
-          </aside>
-        </div>
-      </section>
+      <PageHero path="/contact" crumbs={[{ label: "Home", href: "/" }, { label: "Contact" }]} lines={["Tell us what", "you need."]} lead="A few lines is plenty. We'll help you understand the right technical approach." />
+      <div className="wrap grid gap-x-12 gap-y-16 pb-[var(--space)] lg:grid-cols-12">
+        <div className="lg:col-span-7"><Suspense fallback={null}><ContactForm /></Suspense></div>
+        <aside className="lg:col-span-4 lg:col-start-9">
+          <h2 className="t4">What happens next</h2>
+          <ol className="mt-6">
+            {NEXT.map((t) => (
+              <li key={t} className="relative border-l-[1.5px] border-ink pb-7 pl-7 leading-relaxed last:border-transparent last:pb-0">
+                <span aria-hidden className="absolute -left-[8.5px] top-1 h-4 w-4 rounded-full border-[1.5px] border-ink bg-lime" />{t}
+              </li>
+            ))}
+          </ol>
+          <h2 className="t4 mt-14">Prefer to talk?</h2>
+          <ul className="mt-4 space-y-2 text-[1.1rem]">
+            {SITE.email && <li><a className="link" href={`mailto:${SITE.email}`}>{SITE.email}</a></li>}
+            {SITE.phone && <li><a className="link" href={`tel:${SITE.phone.replace(/\s/g, "")}`}>{SITE.phone}</a></li>}
+            {SITE.location && <li>{SITE.location}</li>}
+          </ul>
+          <p className="mt-5 text-mute">{SITE.reach}</p>
+        </aside>
+      </div>
     </>
   );
 }

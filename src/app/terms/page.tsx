@@ -5,7 +5,7 @@ export const metadata: Metadata = { title: "Terms", description: "Terms of use f
 
 export default function Page() {
   return (
-    <Legal title="Terms" updated="October 2026">
+    <Legal title="Terms" path="/terms" updated="October 2026">
       {/* TODO(owner): have counsel review before launch. */}
       <p>These terms cover your use of this website. Work we do for clients is governed by a separate written agreement.</p>
       <h2>Use of this site</h2>

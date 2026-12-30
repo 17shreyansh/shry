@@ -1,4 +1,3 @@
-import type { VisualKind } from "@/components/Visuals";
 import type { QA } from "@/content/faq";
 
 export type Service = {
@@ -15,8 +14,6 @@ export type Service = {
   steps: { title: string; text: string }[];
   stack?: string[];
   faq: QA[];
-  visual: VisualKind;
-  tone: "dark" | "lime" | "bone";
 };
 
 export const SERVICES: Service[] = [
@@ -51,8 +48,6 @@ export const SERVICES: Service[] = [
       { q: "Do I need to know exactly what I want?", a: "No. Many projects start with a rough idea. Part of our job is shaping it into something that can be built." },
       { q: "Who owns the finished software?", a: "This is agreed in writing before work starts, so there are no surprises at handover." },
     ],
-    visual: "build",
-    tone: "dark",
   },
   {
     slug: "connect",
@@ -84,8 +79,6 @@ export const SERVICES: Service[] = [
       { q: "What if one of the tools changes?", a: "Integrations need looking after. That's one reason we offer ongoing support under our maintenance service." },
       { q: "Do you only build automations?", a: "No. If a workflow is better solved by a small custom tool or a change in process, we'll say so." },
     ],
-    visual: "connect",
-    tone: "lime",
   },
   {
     slug: "operate",
@@ -117,8 +110,6 @@ export const SERVICES: Service[] = [
       { q: "Is support a fixed monthly arrangement?", a: "It's set up around your needs and agreed in writing, so it's clear what's covered." },
       { q: "What if something breaks urgently?", a: "We'll agree how urgent issues are raised and handled as part of the support arrangement." },
     ],
-    visual: "operate",
-    tone: "bone",
   },
 ];
 

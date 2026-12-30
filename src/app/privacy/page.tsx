@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Privacy", description: "How SHRY han
 
 export default function Page() {
   return (
-    <Legal title="Privacy" updated="October 2026">
+    <Legal title="Privacy" path="/privacy" updated="October 2026">
       {/* TODO(owner): have counsel review before launch. */}
       <p>This page explains what information this website collects and how we use it.</p>
       <h2>What we collect</h2>

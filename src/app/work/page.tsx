@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { PageHero } from "@/components/PageHero";
-import { Work } from "@/components/Work";
-import { Sectors } from "@/components/Sectors";
-import { CTABand } from "@/components/CTABand";
-import { PROJECTS } from "@/content/site";
+import { WorkGrid } from "@/components/Work";
+import { Section } from "@/components/Section";
+import { CTA } from "@/components/CTA";
+import { SECTORS } from "@/content/site";
 
 export const metadata: Metadata = {
   title: "Client Work & Case Studies — Software & Websites",
@@ -12,29 +12,15 @@ export const metadata: Metadata = {
   alternates: { canonical: "/work" },
 };
 
-const breadcrumbJsonLd = {
-  "@context": "https://schema.org",
-  "@type": "BreadcrumbList",
-  itemListElement: [
-    { "@type": "ListItem", position: 1, name: "Home", item: "https://shry.in/" },
-    { "@type": "ListItem", position: 2, name: "Work", item: "https://shry.in/work" },
-  ],
-};
-
 export default function Page() {
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }} />
-      <PageHero
-        crumbs={[{ label: "Home", href: "/" }, { label: "Work" }]}
-        eyebrow={`Selected work · ${String(PROJECTS.length).padStart(2, "0")} products live`}
-        lines={["Real software,", "shipped."]}
-        lead="Products we designed, built and launched — each one running in production today. Scroll through, or open a case study for the full story."
-        visual="work"
-      />
-      <Work intro={false} outro={false} />
-      <Sectors />
-      <CTABand title="Your product could be next." />
+      <PageHero path="/work" crumbs={[{ label: "Home", href: "/" }, { label: "Work" }]} lines={["Real software,", "shipped."]} lead="Products we designed, built and launched. Each one is running in production today." />
+      <section aria-label="Projects" className="wrap"><WorkGrid /></section>
+      <Section id="sectors" title="Sectors we know." lead="Every business is different, so we start by learning how yours works.">
+        <ul className="flex flex-wrap gap-x-[0.5em] gap-y-1 t3">{SECTORS.map((s, i) => <li key={s}>{s}{i < SECTORS.length - 1 && ","}</li>)}</ul>
+      </Section>
+      <CTA title="Your product could be next." />
     </>
   );
 }
