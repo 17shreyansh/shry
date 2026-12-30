@@ -1,19 +1,20 @@
 import type { MetadataRoute } from "next";
+import { FOCUS } from "@/content/focus";
+import { GUIDES } from "@/content/guides";
 import { SERVICES } from "@/content/services";
 import { PROJECTS, SITE } from "@/content/site";
 
+/** Change a date only when that page's content really changes; search engines learn to ignore false ones. */
+const UPDATED = "2026-12-30";
+
 export default function sitemap(): MetadataRoute.Sitemap {
-  // Stable release date prevents false cache busting on every crawler visit
-  const lastUpdated = new Date("2026-10-20");
-  const routes = [
-    "", "/services", "/ai-automation", "/work", "/process", "/about", "/contact", "/privacy", "/terms",
-    ...SERVICES.map((s) => `/services/${s.slug}`),
-    ...PROJECTS.map((p) => `/work/${p.id}`),
+  const page = (path: string, lastModified = UPDATED, images?: string[]) => ({ url: `${SITE.url}${path}`, lastModified, ...(images?.length ? { images: images.map((i) => SITE.url + i) } : {}) });
+  return [
+    page(""), page("/services"),
+    ...[...SERVICES, ...FOCUS].map((s) => page(`/services/${s.slug}`)),
+    page("/ai-automation"), page("/work"),
+    ...PROJECTS.map((p) => page(`/work/${p.id}`, UPDATED, p.gallery?.map((g) => g.src))),
+    page("/guides"), ...GUIDES.map((g) => page(`/guides/${g.slug}`, g.modified)),
+    page("/process"), page("/about"), page("/contact"), page("/privacy", "2026-10-20"), page("/terms", "2026-10-20"),
   ];
-  return routes.map((r) => ({
-    url: `${SITE.url}${r}`,
-    lastModified: lastUpdated,
-    changeFrequency: "monthly" as const,
-    priority: r === "" ? 1 : r.split("/").length > 2 ? 0.6 : 0.8,
-  }));
 }

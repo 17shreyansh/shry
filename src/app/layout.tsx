@@ -6,77 +6,38 @@ import { StageHost } from "@/components/StageHost";
 import { Tilt } from "@/components/Tilt";
 import { Footer } from "@/components/Footer";
 import { SITE } from "@/content/site";
+import { seo, siteGraph } from "@/lib/seo";
 
 const bricolage = localFont({ src: "../fonts/bricolage.woff2", weight: "200 800", variable: "--font-bricolage", display: "swap" });
 const geist = localFont({ src: "../fonts/geist.woff2", weight: "100 900", variable: "--font-geist", display: "swap" });
 
+const home = seo({ title: "Website, App & Custom Software Development in India", description: SITE.description, path: "/" });
 export const metadata: Metadata = {
+  ...home,
   metadataBase: new URL(SITE.url),
-  title: {
-    default: "Website Development & Business Software | SHRY",
-    template: "%s | SHRY",
-  },
-  description: SITE.description,
-  alternates: { canonical: "/" },
-  icons: { icon: "/favicon.svg" },
-  openGraph: {
-    type: "website",
-    siteName: "SHRY",
-    url: SITE.url + "/",
-    title: "SHRY — Websites, Software & AI Automation for Growing Businesses",
-    description: SITE.description,
-  },
-  twitter: { card: "summary_large_image" },
+  title: { default: "Website, App & Custom Software Development in India | SHRY", template: "%s | SHRY" },
+  applicationName: "SHRY",
+  authors: [{ name: "SHRY", url: SITE.url }],
+  icons: { icon: [{ url: "/favicon.svg", type: "image/svg+xml" }], apple: "/apple-icon.png" },
+  robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 } },
+  // Set these on the server to verify the site with Google Search Console and Bing Webmaster Tools.
+  verification: { google: process.env.GOOGLE_SITE_VERIFICATION || undefined, other: process.env.BING_SITE_VERIFICATION ? { "msvalidate.01": process.env.BING_SITE_VERIFICATION } : undefined },
 };
 
 export const viewport: Viewport = { themeColor: "#08090B" };
 
-const jsonLd = {
-  "@context": "https://schema.org",
-  "@type": "Organization",
-  name: "SHRY",
-  url: SITE.url + "/",
-  description: SITE.description,
-  email: SITE.email || undefined,
-  telephone: SITE.phone || undefined,
-  areaServed: {
-    "@type": "Country",
-    name: "India",
-  },
-  knowsAbout: [
-    "Website Development",
-    "Custom Software Development",
-    "Web Application Development",
-    "Mobile App Development",
-    "SaaS Product Development",
-    "AI Automation",
-    "Business Process Automation",
-    "Software Integration",
-    "API Development",
-    "Website Maintenance",
-  ],
-};
-
-const websiteJsonLd = {
-  "@context": "https://schema.org",
-  "@type": "WebSite",
-  name: "SHRY",
-  url: SITE.url + "/",
-  description: SITE.description,
-};
-
-// Decided before first paint: 3D stage, or the still version for reduced motion and old devices.
-const GL_CHECK = `try{if(!matchMedia("(prefers-reduced-motion: reduce)").matches&&document.createElement("canvas").getContext("webgl2"))document.documentElement.classList.add("gl")}catch(e){}`;
+// Decided before first paint: 3D stage, or the still version for reduced motion, old devices and machines
+// that would have to draw 3D without a graphics card. Add ?3d=1 to an address to force the stage when testing.
+const GL_CHECK = `try{var f=/[?&]3d=1/.test(location.search),g=matchMedia("(prefers-reduced-motion: reduce)").matches&&!f?null:document.createElement("canvas").getContext("webgl2"),i=g&&g.getExtension("WEBGL_debug_renderer_info"),n=g?String(g.getParameter(i?i.UNMASKED_RENDERER_WEBGL:g.RENDERER)):"";if(g&&(f||!/swiftshader|llvmpipe|softpipe|software|basic render/i.test(n)))document.documentElement.classList.add("gl");var l=g&&g.getExtension("WEBGL_lose_context");l&&l.loseContext()}catch(e){}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${bricolage.variable} ${geist.variable}`}>
+    <html lang="en-IN" suppressHydrationWarning className={`${bricolage.variable} ${geist.variable}`}>
       <head><script dangerouslySetInnerHTML={{ __html: GL_CHECK }} /></head>
       <body>
         <StageHost />
         <Tilt />
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(siteGraph) }} />
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-lime focus:px-5 focus:py-3">Skip to content</a>
         <Nav />
         <main id="main">{children}</main>

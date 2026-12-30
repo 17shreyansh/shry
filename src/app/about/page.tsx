@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import { seo } from "@/lib/seo";
 import { Light } from "@/components/Light";
 import { PageHero } from "@/components/PageHero";
 import { Section } from "@/components/Section";
@@ -7,12 +7,11 @@ import { CTA } from "@/components/CTA";
 import { FOUNDER } from "@/content/team";
 import { SECTORS } from "@/content/site";
 
-export const metadata: Metadata = {
-  title: "About SHRY — Technology Partner for Growing Businesses",
-  description:
-    "SHRY is a technology partner that builds websites, custom software and AI automations for businesses. Meet the team, learn our approach, and see how we work.",
-  alternates: { canonical: "/about" },
-};
+export const metadata = seo({
+  title: "About SHRY: a Small Senior Software Team",
+  description: "SHRY is a small software studio in India led by Shreyansh. Meet the people who design, build and look after your website, app or software.",
+  path: "/about",
+});
 
 const PRINCIPLES = [
   ["Plain language", "You shouldn't need to speak software to make good technology decisions."],
@@ -29,7 +28,7 @@ export default function AboutPage() {
     <>
       <PageHero exhibit="inside"
         path="/about" crumbs={[{ label: "Home", href: "/" }, { label: "About" }]} lines={["Technology", "should work in", "the real world"]}
-        lead="SHRY brings software development, systems integration, AI automation and ongoing support together, so businesses have one technology partner instead of several vendors."
+        lead="SHRY is a software studio in India. We design, build and maintain websites, mobile apps, custom software and AI automation for growing businesses, so they have one technology partner instead of several vendors."
       />
       <Light>
       <Section id="approach" title="Built around your business." lead="We started SHRY because most businesses don't need more software. They need the right software, connected to the tools they use every day and backed by people who keep it working.">

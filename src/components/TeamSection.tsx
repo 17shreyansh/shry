@@ -14,11 +14,11 @@ export function TeamSection({ full = false, title, lead }: { full?: boolean; tit
     <Section id="team" title={title} lead={lead}>
       <div className="lineup">
         {people.map((m, i) => (
-          <button key={m.id} type="button" aria-expanded={on === i} aria-label={`${m.name}, ${m.role}`} onClick={() => setOn(i)} onFocus={() => setOn(i)} onPointerEnter={(e) => { if (e.pointerType === "mouse") setOn(i); }}>
+          <button key={m.id} type="button" aria-expanded={on === i} onClick={() => setOn(i)} onFocus={() => setOn(i)} onPointerEnter={(e) => { if (e.pointerType === "mouse") setOn(i); }}>
             {m.image
               ? <img src={m.image.replace(/\.jpe?g$/, ".webp")} alt="" loading="lazy" decoding="async" />
               : <span aria-hidden className="absolute inset-0 grid place-items-center bg-lime font-display text-[clamp(4rem,9vw,9rem)] font-extrabold tracking-[-0.06em] text-ink max-md:text-[3rem]">{on === i ? m.name.split(" ").map((w) => w[0]).join("") : ""}</span>}
-            <span className="tab" style={m.image ? undefined : { color: "#08090B", textShadow: "none" }}>{m.name}</span>
+            <span aria-hidden className="tab" style={m.image ? undefined : { color: "#08090B", textShadow: "none" }}>{m.name}</span>
             <span className="who"><span className="t3 block">{m.name}</span><span className="mt-1 block">{m.role}</span><span className="mt-3 block max-w-[24rem] leading-relaxed text-white/80">{m.info}</span></span>
           </button>
         ))}

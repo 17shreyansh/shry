@@ -1,7 +1,11 @@
-import type { Metadata } from "next";
+import { seo } from "@/lib/seo";
 import { Legal } from "@/components/Legal";
 
-export const metadata: Metadata = { title: "Terms", description: "Terms of use for the SHRY website.", alternates: { canonical: "/terms" } };
+export const metadata = seo({
+  title: "Terms",
+  description: "Terms for using the SHRY website, including content, project names and intellectual property. Client work is covered by a separate agreement.",
+  path: "/terms",
+});
 
 export default function Page() {
   return (

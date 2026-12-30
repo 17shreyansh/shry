@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FOCUS } from "@/content/focus";
 import { SERVICES } from "@/content/services";
 import { NAV, SITE } from "@/content/site";
 
@@ -11,6 +12,7 @@ export function Footer() {
           <nav aria-label="Services" className="lg:col-span-3">
             <ul className="space-y-2.5">
               {SERVICES.map((s) => <li key={s.slug}><Link className="hover:underline" href={`/services/${s.slug}`}>{s.shortName}</Link></li>)}
+              {FOCUS.map((f) => <li key={f.slug}><Link className="hover:underline" href={`/services/${f.slug}`}>{f.name}</Link></li>)}
               <li><Link className="hover:underline" href="/ai-automation">AI &amp; Automation</Link></li>
             </ul>
           </nav>

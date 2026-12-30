@@ -1,8 +1,12 @@
-import type { Metadata } from "next";
+import { seo } from "@/lib/seo";
 import { Legal } from "@/components/Legal";
 import { SITE } from "@/content/site";
 
-export const metadata: Metadata = { title: "Privacy", description: "How SHRY handles information you send us.", alternates: { canonical: "/privacy" } };
+export const metadata = seo({
+  title: "Privacy",
+  description: "How SHRY collects, uses and stores the information you send through this website, and how to ask for it to be corrected or deleted.",
+  path: "/privacy",
+});
 
 export default function Page() {
   return (

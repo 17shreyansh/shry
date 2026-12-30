@@ -1,7 +1,9 @@
 import type { QA } from "@/content/faq";
 
 export type Service = {
-  slug: "build" | "connect" | "operate";
+  /** Internal key. `slug` is the public address. */
+  key: "build" | "connect" | "operate";
+  slug: string;
   name: string;
   /** Short buyer-recognizable label used in nav, footer, and service cards. */
   shortName: string;
@@ -18,7 +20,8 @@ export type Service = {
 
 export const SERVICES: Service[] = [
   {
-    slug: "build",
+    key: "build",
+    slug: "software-development",
     name: "Websites & Software Development",
     shortName: "Websites & Software",
     no: "01",
@@ -46,11 +49,12 @@ export const SERVICES: Service[] = [
     faq: [
       { q: "Can you redesign an existing website?", a: "Yes. We can rebuild or improve what you have, keeping what works and fixing what doesn't." },
       { q: "Do I need to know exactly what I want?", a: "No. Many projects start with a rough idea. Part of our job is shaping it into something that can be built." },
-      { q: "Who owns the finished software?", a: "This is agreed in writing before work starts, so there are no surprises at handover." },
+      { q: "Who owns the finished software?", a: "You do. Ownership is written into the scope before work starts, and you get the code and accounts at handover." },
     ],
   },
   {
-    slug: "connect",
+    key: "connect",
+    slug: "integrations-automation",
     name: "Integrations & Automation",
     shortName: "Integrations & Automation",
     no: "02",
@@ -81,7 +85,8 @@ export const SERVICES: Service[] = [
     ],
   },
   {
-    slug: "operate",
+    key: "operate",
+    slug: "website-maintenance",
     name: "Maintenance & Technical Support",
     shortName: "Maintenance & Support",
     no: "03",

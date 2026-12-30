@@ -30,3 +30,11 @@ Dark sections look through to one fixed 3D stage; light sections are plain, fast
 - `html.gl` is set before first paint when WebGL2 is available and motion is allowed. Without it, every section has a still version (`.still`).
 - Type: Bricolage Grotesque (`t0` to `t4`) and Geist, self-hosted in `src/fonts`.
 - Images need a small variant next to them: `hero.webp` (1440w) and `hero-sm.webp` (800w); phone screenshots `mobile-sm.webp` (360w).
+
+## SEO
+
+- `src/lib/seo.ts`: `seo()` gives a page its own title, description, canonical and social tags; `siteGraph` is the linked Organization, Person and WebSite data on every page. New pages should use both.
+- `src/content/focus.ts` (service pages for one search topic) and `src/content/guides.ts` (guides). Adding an entry creates the page, its structured data, sitemap entry, `llms.txt` line and links. Update `modified` only when the content changes.
+- Titles stay under 53 characters before " | SHRY", descriptions between 110 and 160.
+- Set `GOOGLE_SITE_VERIFICATION` and `BING_SITE_VERIFICATION` on the server and rebuild to verify with search consoles.
+- Machines without a graphics card get the still version. Add `?3d=1` to force the 3D stage when testing.

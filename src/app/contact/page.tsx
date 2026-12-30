@@ -1,16 +1,15 @@
-import type { Metadata } from "next";
+import { seo } from "@/lib/seo";
 import { Suspense } from "react";
 import { Light } from "@/components/Light";
 import { PageHero } from "@/components/PageHero";
 import { ContactForm } from "@/components/ContactForm";
 import { SITE } from "@/content/site";
 
-export const metadata: Metadata = {
-  title: "Contact SHRY — Discuss Your Project",
-  description:
-    "Get in touch with SHRY to discuss website development, custom software, AI automation, or ongoing technical support for your business.",
-  alternates: { canonical: "/contact" },
-};
+export const metadata = seo({
+  title: "Contact SHRY: Tell Us What You Need",
+  description: "Tell us about your website, app, software or automation project. Email shreyansh@shry.in or call +91 7017828192. We reply to arrange a conversation.",
+  path: "/contact",
+});
 
 const NEXT = ["You send us a few details.", "We reply to arrange a conversation.", "We follow with a written summary and a suggested approach."];
 
