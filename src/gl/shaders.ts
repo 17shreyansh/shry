@@ -6,7 +6,7 @@ float curveAt(float x){ return uWave.x + uWave.y*exp(-pow((x-uWave.z)/uWave.w,2.
 /** Full-screen background: void above the horizon, light on it, blueprint paper below it. Writes sRGB directly. */
 export const waveVert = `varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,1.,1.); }`;
 export const waveFrag = /* glsl */ `
-precision highp float; varying vec2 vUv; uniform float uGlow,uPlan; uniform vec2 uPtr;
+precision highp float; varying vec2 vUv; uniform float uGlow,uPlan,uBgK; uniform vec2 uPtr; uniform vec3 uBg;
 ${CURVE}
 float hash(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
 void main(){
@@ -38,6 +38,7 @@ void main(){
   below=mix(below,voidC,(1.-uPlan)*.9);
   col+=spill*uGlow*(1.-under);
   col=mix(col,mix(below,b*uGlow+below*(1.-uGlow),fade*uGlow),under);
+  vec2 vc=(vUv-.5)*vec2(min(asp,1.4),1.); col=mix(col,uBg*(1.02-.16*dot(vc,vc)),uBgK);
   col+=(hash(gl_FragCoord.xy+fract(uT))-.5)/170.;  // dither, stops banding
   gl_FragColor=vec4(col,1.);
 }`;
@@ -61,12 +62,26 @@ uniform float uBend,uV; varying vec2 vUv; varying float vN;
 void main(){ vUv=uv; vec3 p=position; float a=p.x*uBend; p.x=sin(a)/max(uBend,1e-4); p.z+=(1.-cos(a))/max(uBend,1e-4);
   p.z+=sin(uv.y*3.1416)*uV*.35; vN=a; gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.); }`;
 export const panelFrag = /* glsl */ `
-precision highp float; uniform sampler2D uMap; uniform vec2 uSize; uniform float uR,uOn,uLit,uSheen; varying vec2 vUv; varying float vN;
+precision highp float; uniform sampler2D uMap; uniform vec2 uSize; uniform float uR,uOn,uLit,uSheen,uMir; varying vec2 vUv; varying float vN;
 void main(){
   vec2 p=(vUv-.5)*uSize, q=abs(p)-uSize*.5+uR; float d=length(max(q,0.))+min(max(q.x,q.y),0.)-uR, aa=fwidth(d);
   float m=1.-smoothstep(-aa,aa,d); if(m*uOn<.004) discard;
   vec3 c=texture2D(uMap,vUv).rgb; c*=mix(.32,1.,uLit);
   c+=vec3(1.)*smoothstep(.16,0.,abs(vUv.x+vUv.y*.35-uSheen))*.10;
   c=mix(c,vec3(.96,.96,.92),smoothstep(-.05,-.005,d)*.55);
+  if(uMir>.5){ m*=.34*pow(1.-vUv.y,1.6); c*=.8; }
   gl_FragColor=vec4(c,m*uOn);
+}`;
+
+/** Hall floor: two runs of light that stream toward the camera, and a faint survey grid. */
+export const floorVert = `varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`;
+export const floorFrag = /* glsl */ `
+precision highp float; varying vec3 vW; uniform float uT,uOn;
+void main(){
+  float far=smoothstep(62.,6.,distance(vW,cameraPosition));
+  float dash=smoothstep(.0,.08,fract(vW.z*.16+uT*.12))*smoothstep(.62,.54,fract(vW.z*.16+uT*.12));
+  float d=abs(abs(vW.x)-1.05), run=(smoothstep(.05,.02,d)+.22*exp(-d*3.2))*dash;
+  vec2 g=abs(fract(vW.xz*.5)-.5); float dots=smoothstep(.07,.03,length(g));
+  vec3 c=vec3(.749,.918,.353)*run*1.25+vec3(.6)*dots*.16;
+  gl_FragColor=vec4(c,1.)*far*uOn;
 }`;
