@@ -1,38 +1,39 @@
+import Script from "next/script";
+import Link from "next/link";
 import { Hero } from "@/components/Hero";
-import { Credibility } from "@/components/Credibility";
-import { AIBlueprint } from "@/components/AIBlueprint";
-import { Work } from "@/components/Work";
-import { Services } from "@/components/Services";
-import { Process } from "@/components/Process";
-import { Automation } from "@/components/Automation";
-import { About } from "@/components/About";
+import { Section } from "@/components/Section";
+import { WorkGrid } from "@/components/Work";
+import { ServiceRows } from "@/components/Services";
+import { Steps } from "@/components/Steps";
+import { Planner } from "@/components/Planner";
 import { TeamSection } from "@/components/TeamSection";
 import { FAQ } from "@/components/FAQ";
-import { FinalCTA } from "@/components/FinalCTA";
+import { CTA } from "@/components/CTA";
 import { GENERAL_FAQ } from "@/content/faq";
-import Script from 'next/script';
-
+import { PROCESS_PAGE } from "@/content/services";
 
 export default function Page() {
   return (
     <>
-      <Script src="https://cdn.leadora.in/l.js" data-site="ls_gyO7TLhGKhDHXE8B" strategy="afterInteractive" />
       <Hero />
-      <AIBlueprint />
-      <Credibility />
-      <Work />
-      <Services />
-      <Process />
-      <Automation />
-      <About />
-      <TeamSection
-        variant="home"
-        eyebrow="The team"
-        title="The core team behind SHRY."
-        lead="Senior engineers and interface designers working as one multidisciplinary unit to build and maintain your systems."
-      />
-      <FAQ items={GENERAL_FAQ} title="Common questions about working with SHRY." />
-      <FinalCTA />
+      <Section id="work" title="Real software, shipped." lead="Products we designed, built and launched, running in production today.">
+        <WorkGrid />
+      </Section>
+      <Section id="services" tight title="Build it, connect it, keep it running." lead="One technology partner for the whole life of your systems, instead of several vendors to manage.">
+        <ServiceRows />
+      </Section>
+      <Section id="planner" tight title="Describe your idea, get a first plan." lead="Modules, phases, timeline and stack, the way our team would start scoping it. Instant, free, no sign-up.">
+        <Planner />
+      </Section>
+      <Section id="process" tight title="Four steps, no surprises." lead={<>You agree the scope and cost in writing before work starts. <Link className="link text-ink" href="/process">See what happens at each step</Link></>}>
+        <Steps items={PROCESS_PAGE.map((p) => ({ title: p.title, text: p.lead }))} />
+      </Section>
+      <div className="[&>section]:!pt-0">
+        <TeamSection title="You talk to the people who build it." lead={<>A small team, with no account managers in between. <Link className="link text-ink" href="/about">More about us</Link></>} />
+        <FAQ items={GENERAL_FAQ} title="Common questions." />
+      </div>
+      <CTA />
+      <Script src="https://cdn.leadora.in/l.js" data-site="ls_gyO7TLhGKhDHXE8B" strategy="lazyOnload" />
     </>
   );
 }
