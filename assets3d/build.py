@@ -136,6 +136,46 @@ def gimbal(name, R, w, t, ticks):
     return join(name, ps)
 gimbal("ringA", 1.95, .34, .12, 60); gimbal("ringB", 1.55, .28, .1, 50); gimbal("ringC", 1.18, .22, .09, 40)
 
+# hall arch: a deep portal frame with a light strip set into it
+join("arch", [ring("a", 15, 9.4, .9, 1.5, .55, DARK, .06, n=10, segs=3), ring("b", 13.86, 8.26, .16, .98, .07, GLOW, .012, n=10, segs=2), ring("c", 15.3, 9.7, .3, 1.62, .18, METAL, .03, n=10, segs=2)])
+
+# robot arm: each link pivots at its own origin and reaches along +Z
+def turned(name, prof, m, at=(0, 0, 0), axis="Z", n=40):
+    """Solid of revolution from (radius, height) pairs."""
+    v, f, k = [], [], len(prof)
+    for i in range(n):
+        a = 2*math.pi*i/n
+        for r, z in prof:
+            q = (math.cos(a)*r, math.sin(a)*r, z) if axis == "Z" else (math.cos(a)*r, z, math.sin(a)*r)
+            v.append((q[0]+at[0], q[1]+at[1], q[2]+at[2]))
+    for i in range(n):
+        for j in range(k-1): f.append((i*k+j, ((i+1) % n)*k+j, ((i+1) % n)*k+j+1, i*k+j+1) if axis == "Z" else (i*k+j+1, ((i+1) % n)*k+j+1, ((i+1) % n)*k+j, i*k+j))
+    return finish(name, v, f, m, .012, 2)
+join("arm_base", [turned("a", [(0, -.5), (.62, -.5), (.62, -.32), (.42, -.2), (.34, .02), (0, .02)], DARK), turned("b", [(.63, -.44), (.66, -.44), (.66, -.38), (.63, -.38)], GLOW), turned("j", [(0, -.3), (.3, -.3), (.3, .3), (0, .3)], METAL, axis="Y")])
+def link(name, L, w):
+    return join(name, [slab("s", w, L, .3, w*.45, SHELL, .05, (0, 0, L/2), n=8), slab("i", w*.42, L*.62, .34, w*.18, DARK, .02, (0, 0, L/2), n=6), slab("g", w*.12, L*.4, .36, .02, GLOW, .005, (0, 0, L/2), n=3),
+        turned("e", [(0, -.24), (w*.62, -.24), (w*.62, .24), (0, .24)], DARK, (0, 0, L), "Y"), turned("p", [(0, -.27), (w*.3, -.27), (w*.3, .27), (0, .27)], GLOW, (0, 0, L), "Y")])
+link("arm_lower", 3.0, .52); link("arm_upper", 2.7, .4)
+join("arm_hand", [slab("a", .3, .34, .26, .06, METAL, .03, (0, 0, .2), n=5), slab("b", .09, .42, .16, .03, DARK, .02, (-.15, 0, .52), n=4), slab("c", .09, .42, .16, .03, DARK, .02, (.15, 0, .52), n=4), slab("d", .22, .05, .1, .02, GLOW, .005, (0, 0, .36), n=3)])
+
+# gear
+def gear(name, R, teeth, w, m):
+    pts, hole = [], []
+    for i in range(teeth):
+        a = 2*math.pi*i/teeth; s = 2*math.pi/teeth
+        for t, r in ((-.27, R*.9), (-.15, R*1.06), (.15, R*1.06), (.27, R*.9)): pts.append((math.cos(a+t*s)*r, math.sin(a+t*s)*r))
+        for t in (-.27, -.15, .15, .27): hole.append((math.cos(a+t*s)*R*.68, math.sin(a+t*s)*R*.68))
+    k = len(pts)
+    v = [(p[0], y, p[1]) for y in (-w/2, w/2) for p in pts]+[(p[0], y, p[1]) for y in (-w/2, w/2) for p in hole]; f = []
+    for i in range(k):
+        j = (i+1) % k; f += [(i, i+k, j+k, j), (2*k+j, 3*k+j, 3*k+i, 2*k+i), (i, j, 2*k+j, 2*k+i), (k+j, k+i, 3*k+i, 3*k+j)]
+    ps = [finish("t", v, f, m, .03, 2)]
+    for i in range(3):
+        o = slab("s", R*1.42, R*.2, w*.6, R*.06, m, .03, n=4); o.rotation_euler = (0, math.pi*i/3, 0); ps.append(o)
+    ps += [turned("h", [(0, -w*.62), (R*.24, -w*.62), (R*.24, w*.62), (0, w*.62)], m, axis="Y"), turned("c", [(0, -w*.68), (R*.09, -w*.68), (R*.09, w*.68), (0, w*.68)], SHELL, axis="Y")]
+    bpy.context.view_layer.update(); return join(name, ps)
+gear("gear", 2.0, 22, .5, DARK)
+
 # wordmark: the logo file itself, extruded
 svg = open(LOGO).read(); K = 1/330
 cu = bpy.data.curves.new("wm", "CURVE"); cu.dimensions = "2D"; cu.fill_mode = "BOTH"

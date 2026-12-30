@@ -26,7 +26,9 @@ export function PageHero({ path, crumbs, lines, lead, exhibit, actions, compact 
     const off = drive(el, ({ r, vh, wide, narrow }) => {
       const gone = clamp(-r.top / Math.max(1, r.height)), lift = gone * 3.4;
       Object.assign(world.wave, { y: -0.21 + 0.08 * s.in + gone * 0.2, a: 0.15, w: 0.42, glow: s.glow });
+      Object.assign(world.city, { on: 1, rise: 0.15 + 0.95 * s.in, base: -6.4 + gone * 4, lane: narrow ? 1 : 2.5, z: s.in * 5 + gone * 9, lit: s.in * 0.5, fog: 0.027 });
       if (exhibit === undefined) return;
+      world.fx.shadow = project ? 0 : 1;
       const x = narrow ? 0 : wide * 0.235, y = (narrow ? 2.1 : 0.35) + lift - (1 - s.in) * 3, k = narrow ? Math.min(0.55, wide / 10) : 1;
       if (project) { world.cam.sy = narrow ? 0.12 : 0.17; world.gallery.on = s.in * clamp(1.3 - gone * 1.4); world.gallery.f = (exhibit as number) + (1 - s.in) * -0.9 + gone * 0.35; }
       else if (exhibit === "phone" || exhibit === "inside") Object.assign(world.phone, { on: 1, scan: -0.1 + s.in * 1.4, ry: -0.55 - (1 - s.in) * 2 - gone * 0.7, rx: 0.12, x, y, s: (exhibit === "inside" ? 1.12 : 1.36) * k, open: exhibit === "inside" ? s.in * 0.92 : gone * 0.8, focus: -1 });

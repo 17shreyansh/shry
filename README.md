@@ -19,6 +19,8 @@ Dark sections look through to one fixed 3D stage; light sections are plain, fast
 - `src/gl/stage.ts`: the Three.js engine (one canvas for the whole site). It pauses when no dark section is on screen and lowers its resolution when frames run long.
 - `src/gl/world.ts`: what the stage should show. Sections call `drive(el, fn)` and write to `world` each frame; GSAP ScrollTrigger timelines supply the values.
 - `src/components/Film.tsx`: the home page film. One GSAP timeline, in units, moves the camera and the props; `CUES` says when each caption shows. Every scene has its own shot, ground and caption position on purpose, so keep them different when editing.
+- `src/gl/sets.ts`: the scenery (city, dust, hall arches, robot arms, gears, white arena), switched on per shot through `world.city` and `world.set`.
+- `src/gl/post.ts`: the film look (bloom on lime only, lens blur, speed blur, haze, grain). `world.fx` sets it per shot. Slow devices lose lens blur first, then shadows.
 - `src/gl/ui.ts`: the app inside the 3D phone, drawn in code as a finished screen, loose cards and a blueprint.
 - `assets3d/build.py`: models every object in Blender and writes the GLB. The site ships it compressed as `public/3d/shry.glb`:
 

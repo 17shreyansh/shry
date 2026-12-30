@@ -19,6 +19,12 @@ export type World = {
   cam: { x: number; y: number; z: number; tx: number; ty: number; tz: number; fov: number; roll: number; sx: number; sy: number; calm: number };
   /** Chase camera on the marble run: how far behind the ball, how far outside the rail, how high. */
   chase: { lag: number; dr: number; dy: number };
+  /** The city: how tall it stands, how far it has travelled, its ground, the clear lane, and a shockwave (`rip` strength, `rad` radius). */
+  city: { on: number; rise: number; z: number; base: number; lane: number; rip: number; rad: number; scale: number; cx: number; cz: number; lit: number; fog: number };
+  /** Set pieces, 0 or 1 (arms slide in). `work` lets the arms follow the parts; `turn` drives gears and arena. */
+  set: { arch: number; arms: number; work: number; gears: number; arena: number; dust: number; turn: number };
+  /** Camera look: lens blur strength, focus distance (0 = whatever the camera looks at), haze, glow. */
+  fx: { dof: number; focus: number; haze: number; bloom: number; shadow: number };
   /** Flat ground behind the scene, and a flat colour in front of it for cuts. */
   bg: { c: string; k: number };
   veil: { c: string; k: number };
@@ -30,6 +36,7 @@ export type World = {
 /** Distance at which a 30 degree lens sees exactly 10 world units top to bottom. */
 export const DIST = 5 / Math.tan(Math.PI / 12);
 export const HOME = { x: 0, y: 0, z: DIST, tx: 0, ty: 0, tz: 0, fov: 30, roll: 0, sx: 0, sy: 0, calm: 1 };
+export const CITY = { on: 0, rise: 1, z: 0, base: -5.2, lane: 2.4, rip: 0, rad: 0, scale: 1, cx: 0, cz: 0, lit: 1, fog: 0.028 };
 const idle = () => ({ on: 0, x: 0, y: 0, s: 1, p: 1, pose: null });
 export const world: World = {
   wave: { y: 0, a: 0, c: 0.5, w: 0.4, glow: 0, plan: 0 },
@@ -39,6 +46,9 @@ export const world: World = {
   track: { on: 0, p: 0, x: 0, y: 0, s: 1, ride: false, launch: 0 },
   cam: { ...HOME },
   chase: { lag: 0.13, dr: 1.2, dy: 1.5 },
+  city: { ...CITY },
+  set: { arch: 0, arms: 0, work: 0, gears: 0, arena: 0, dust: 0, turn: 0 },
+  fx: { dof: 0, focus: 0, haze: 0, bloom: 1, shadow: 0 },
   bg: { c: "#BFEA5A", k: 0 },
   veil: { c: "#BFEA5A", k: 0 },
   word: { on: 0, y: 0, s: 1 },
@@ -50,6 +60,9 @@ export function resetWorld() {
   Object.assign(world.phone, { on: 0, scan: 2, draw: 1, rx: 0, ry: 0, rz: 0, x: 0, y: 0, s: 1, open: 0 });
   world.gallery.on = 0; world.gallery.hall = false;
   Object.assign(world.cam, HOME);
+  Object.assign(world.city, CITY);
+  Object.assign(world.set, { arch: 0, arms: 0, work: 0, gears: 0, arena: 0, dust: 0.8, turn: 0 });
+  Object.assign(world.fx, { dof: 0, focus: 0, haze: 0, bloom: 1, shadow: 0 });
   world.bg.k = 0; world.veil.k = 0;
   for (const k of OBJECTS) Object.assign(world.obj[k], idle());
   Object.assign(world.track, { on: 0, p: 0, x: 0, y: 0, s: 1, ride: false, launch: 0 });
