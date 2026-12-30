@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Light } from "@/components/Light";
 import { PageHero } from "@/components/PageHero";
 import { Section } from "@/components/Section";
 import { Screens } from "@/components/Work";
@@ -11,8 +12,9 @@ import { SERVICES } from "@/content/services";
 
 export function generateStaticParams() { return PROJECTS.map((p) => ({ slug: p.id })); }
 
-export function generateMetadata({ params }: { params: { slug: string } }): Metadata {
-  const p = PROJECTS.find((x) => x.id === params.slug);
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const p = PROJECTS.find((x) => x.id === slug);
   if (!p) return {};
   const title = `${p.name} — ${p.kind}`;
   return {
@@ -27,8 +29,9 @@ export function generateMetadata({ params }: { params: { slug: string } }): Meta
   };
 }
 
-export default function Page({ params }: { params: { slug: string } }) {
-  const i = PROJECTS.findIndex((x) => x.id === params.slug);
+export default async function Page({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const i = PROJECTS.findIndex((x) => x.id === slug);
   if (i < 0) notFound();
   const p = PROJECTS[i];
   const next = PROJECTS[(i + 1) % PROJECTS.length];
@@ -44,9 +47,9 @@ export default function Page({ params }: { params: { slug: string } }) {
 
   return (
     <>
-      <PageHero
+      <PageHero exhibit={i}
         path={`/work/${p.id}`} crumbs={[{ label: "Home", href: "/" }, { label: "Work", href: "/work" }, { label: p.name }]}
-        lines={[`${p.name}.`]} lead={p.product} disc={false}
+        lines={[p.name]} lead={p.product}
         actions={(p.url || p.links?.length) ? (
           <>
             {p.url && <a href={p.url} target="_blank" rel="noopener noreferrer" className="btn">Visit {p.name}</a>}
@@ -54,8 +57,9 @@ export default function Page({ params }: { params: { slug: string } }) {
           </>
         ) : undefined}
       />
-      <div className="wrap">
-        <Screens p={p} wide eager />
+      <Light>
+      <div className="wrap pt-[var(--space)]">
+        <div className="still"><Screens p={p} wide /></div>
         <dl className="mt-8 grid grid-cols-2 gap-x-8 gap-y-6 md:grid-cols-4">
           {facts.map(([k, v]) => <div key={k}><dt className="text-mute">{k}</dt><dd className="mt-1 text-[1.1rem] font-medium">{v}</dd></div>)}
         </dl>
@@ -91,6 +95,7 @@ export default function Page({ params }: { params: { slug: string } }) {
           <span className="text-mute">Next project</span><span className="t2 mt-1 block">{next.name}</span>
         </Link>
       </nav>
+      </Light>
       <CTA />
     </>
   );

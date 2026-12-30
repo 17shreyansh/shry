@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { localBlueprint, type Blueprint } from "@/lib/blueprint";
+import { Sketch } from "@/components/Sketch";
 
 const EXAMPLES = [
   "A booking app for my salon chain with WhatsApp reminders",
@@ -13,7 +14,7 @@ const EXAMPLES = [
 /** "Describe your idea, get a first plan". Rule-based and instant; runs in the browser. */
 export function Planner() {
   const [idea, setIdea] = React.useState("");
-  const [plan, setPlan] = React.useState<{ idea: string; b: Blueprint } | null>(null);
+  const [plan, setPlan] = React.useState<{ idea: string; b: Blueprint } | null>(() => ({ idea: EXAMPLES[0], b: localBlueprint(EXAMPLES[0]) }));
   const [error, setError] = React.useState("");
 
   const run = (text: string) => {
@@ -31,13 +32,13 @@ export function Planner() {
     <div>
       <form onSubmit={(e) => { e.preventDefault(); run(idea); }}>
         <label htmlFor="idea" className="sr-only">What do you want to build?</label>
-        <div className="rounded-[clamp(18px,2vw,28px)] bg-card p-3 ring-1 ring-[#b4bdac] focus-within:ring-2 focus-within:ring-ink md:p-4">
+        <div className="rounded-[clamp(18px,2vw,28px)] bg-card p-3 ring-1 ring-[#b3b5a9] transition-shadow focus-within:shadow-[0_0_0_5px_#BFEA5A] focus-within:ring-ink md:p-4">
           <textarea
             id="idea" rows={2} value={idea} maxLength={800} aria-describedby="idea-err"
             onChange={(e) => setIdea(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); run(idea); } }}
             placeholder="A booking app for my salon chain…"
-            className="t3 block w-full resize-none bg-transparent p-3 !font-medium outline-none placeholder:text-[#6d776a]"
+            className="t3 block w-full resize-none bg-transparent p-3 !font-medium outline-none placeholder:text-[#6c6f66]"
           />
           <div className="flex justify-end"><button type="submit" className="btn max-sm:w-full">Plan it</button></div>
         </div>
@@ -50,16 +51,23 @@ export function Planner() {
       <div aria-live="polite">
         {b && (
           <div className="mt-14">
-            <h3 className="t3">{b.title}, about {total} weeks</h3>
-            <ol className="mt-7 flex flex-col gap-1.5 md:flex-row">
-              {b.phases.map((p) => (
-                <li key={p.name} className="min-w-0 rounded-2xl bg-lime p-5" style={{ flex: `${p.weeks + 2} 1 0%` }}>
-                  <p className="font-semibold">{p.name}</p>
-                  <p>{p.weeks} {p.weeks === 1 ? "week" : "weeks"}</p>
-                  <p className="mt-3 text-[0.95rem] leading-snug">{p.deliverable}</p>
-                </li>
-              ))}
-            </ol>
+            <div className="sheet grid gap-x-10 gap-y-8 p-5 md:p-10 lg:grid-cols-12">
+              <div className="lg:col-span-7"><Sketch key={plan.idea} b={b} /></div>
+              <div className="flex flex-col justify-between gap-8 lg:col-span-5">
+                <div><h3 className="t2 !text-[clamp(1.9rem,3.2vw,3.2rem)]">{b.title}</h3><p className="lead mt-3">About {total} weeks from first call to launch</p></div>
+                <ol className="space-y-2.5">
+                  {b.phases.map((p, i) => {
+                    const start = b.phases.slice(0, i).reduce((a, q) => a + q.weeks, 0);
+                    return (
+                      <li key={p.name}>
+                        <div className="flex justify-between gap-4 text-[0.95rem]"><span className="font-medium">{p.name}</span><span className="tabular-nums text-mute">{p.weeks} {p.weeks === 1 ? "week" : "weeks"}</span></div>
+                        <div className="mt-1.5 h-3 rounded-full bg-line/60"><div className={`h-3 rounded-full ${i === 1 ? "bg-lime" : "bg-ink"}`} style={{ marginLeft: `${(start / total) * 100}%`, width: `${(p.weeks / total) * 100}%` }} /></div>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </div>
+            </div>
             <div className="mt-12 grid gap-x-12 gap-y-10 lg:grid-cols-12">
               <div className="lg:col-span-7">
                 <h4 className="t4">What it needs</h4>

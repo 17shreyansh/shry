@@ -1,49 +1,63 @@
+"use client";
+
 import * as React from "react";
 import Link from "next/link";
+import { gsap, has3D } from "@/lib/gsap";
+import { clamp, drive, world, type ObjectName } from "@/gl/world";
 import { JsonLd } from "@/components/JsonLd";
 import { SITE } from "@/content/site";
 
 export type Crumb = { label: string; href?: string };
+export type Exhibit = ObjectName | "phone" | "inside" | "track" | number;
 
-/** Inner-page opener: breadcrumb, headline and the oversized full stop, optionally holding a product screen. */
-export function PageHero({ path, crumbs, lines, lead, phone, actions, disc = true }: {
-  path: string; crumbs: Crumb[]; lines: string[]; lead?: React.ReactNode;
-  /** Phone screenshot shown inside the full stop, as on the home page. */
-  phone?: string; actions?: React.ReactNode; disc?: boolean;
+/** Inner-page opener on the dark stage, with one 3D exhibit. A number shows that project's screens. */
+export function PageHero({ path, crumbs, lines, lead, exhibit, actions, compact = false }: {
+  path: string; crumbs: Crumb[]; lines: string[]; lead?: React.ReactNode; exhibit?: Exhibit; actions?: React.ReactNode; compact?: boolean;
 }) {
-  const last = lines.length - 1;
+  const root = React.useRef<HTMLElement>(null);
+  const project = typeof exhibit === "number";
+
+  React.useLayoutEffect(() => {
+    const el = root.current;
+    if (!el || !has3D()) return;
+    const s = { in: 0, glow: 0 };
+    const a = gsap.to(s, { in: 1, glow: 1, duration: 1.7, ease: "power3.out", delay: 0.1 });
+    const b = gsap.from(el.querySelectorAll("[data-in]"), { y: 30, opacity: 0, filter: "blur(10px)", duration: 1.1, ease: "power3.out", stagger: 0.07, clearProps: "all" });
+    const off = drive(el, ({ r, vh, wide, narrow }) => {
+      const gone = clamp(-r.top / Math.max(1, r.height)), lift = gone * 3.4;
+      Object.assign(world.wave, { y: -0.21 + 0.08 * s.in + gone * 0.2, a: 0.15, w: 0.42, glow: s.glow });
+      if (exhibit === undefined) return;
+      const x = narrow ? 0 : wide * 0.235, y = (narrow ? 2.1 : 0.35) + lift - (1 - s.in) * 3, k = narrow ? Math.min(0.55, wide / 10) : 1;
+      if (project) { world.gallery.on = s.in * clamp(1.3 - gone * 1.4); world.gallery.f = (exhibit as number) + (1 - s.in) * -0.9 + gone * 0.35; }
+      else if (exhibit === "phone" || exhibit === "inside") Object.assign(world.phone, { on: 1, scan: -0.1 + s.in * 1.4, ry: -0.55 - (1 - s.in) * 2 - gone * 0.7, rx: 0.12, x, y, s: (exhibit === "inside" ? 1.12 : 1.36) * k, open: exhibit === "inside" ? s.in * 0.92 : gone * 0.8, focus: -1 });
+      else if (exhibit === "track") Object.assign(world.track, { on: s.in, p: 0.15 + s.in * 0.7 + gone * 1.6, x, y: y - 0.2, s: 1.05 * k });
+      else Object.assign(world.obj[exhibit as ObjectName], { on: s.in, x, y, s: ({ window: 1.05, links: 0.86, gyro: 1.5, pins: 1.08 }[exhibit as ObjectName]) * k, p: s.in * 1.2 });
+    });
+    return () => { off(); a.kill(); b.revert(); };
+  }, [exhibit, project]);
+
   return (
-    <section className="wrap pb-[clamp(3.5rem,7vw,6.5rem)] pt-32 md:pt-40">
+    <section ref={root} className={`dark flex flex-col ${compact ? "" : project ? "min-h-[100svh]" : "min-h-[88svh] md:min-h-[100svh]"}`}>
       <JsonLd data={{ "@type": "BreadcrumbList", itemListElement: crumbs.map((c, i) => ({ "@type": "ListItem", position: i + 1, name: c.label, item: SITE.url + (c.href ?? path) })) }} />
-      <nav aria-label="Breadcrumb" className="mb-8 text-[0.95rem] text-mute md:mb-12">
-        <ol className="flex flex-wrap gap-2">
-          {crumbs.map((c, i) => (
-            <li key={c.label} className="flex gap-2">
-              {i > 0 && <span aria-hidden>/</span>}
-              {c.href ? <Link href={c.href} className="hover:text-ink hover:underline">{c.label}</Link> : <span aria-current="page" className="text-ink">{c.label}</span>}
-            </li>
-          ))}
-        </ol>
-      </nav>
-      <div className="flex items-end justify-between gap-10">
-        <h1 className="t1 min-w-0 md:-mb-[0.14em]">
-          {lines.map((l, i) => {
-            const end = i === last && l.endsWith(".");
-            return <span key={l} className="block">{end ? l.slice(0, -1) : l}{end && <><span className="sr-only">.</span><i aria-hidden className={`stop !animate-none ${disc ? "lg:hidden" : ""}`} /></>}</span>;
-          })}
-        </h1>
-        {disc && (
-          <div aria-hidden className="relative hidden aspect-square w-[clamp(15rem,25vw,24rem)] shrink-0 overflow-hidden rounded-full bg-lime lg:block">
-            {phone && <div className="phone absolute left-[27%] top-[15%] w-[46%]"><img src={phone} width={360} height={779} alt="" /></div>}
+      <div className={`wrap flex flex-1 flex-col pb-[clamp(3rem,8svh,6rem)] pt-28 ${compact ? "md:pt-40" : "justify-end"}`}>
+        <nav data-in aria-label="Breadcrumb" className="soft mb-6 text-[0.95rem]">
+          <ol className="flex flex-wrap gap-2">
+            {crumbs.map((c, i) => (
+              <li key={c.label} className="flex gap-2">
+                {i > 0 && <span aria-hidden>/</span>}
+                {c.href ? <Link href={c.href} className="hover:text-white hover:underline">{c.label}</Link> : <span aria-current="page" className="text-white">{c.label}</span>}
+              </li>
+            ))}
+          </ol>
+        </nav>
+        <h1 data-in className={project ? "t2" : "t1 md:max-w-[62%]"}>{lines.map((l) => <span key={l} className="block">{l.replace(/\.$/, "")}</span>)}</h1>
+        {(lead || actions) && (
+          <div data-in className="mt-6 flex flex-wrap items-end justify-between gap-x-12 gap-y-7">
+            {lead && <div className="lead">{lead}</div>}
+            {actions && <div className="flex flex-wrap items-center gap-3">{actions}</div>}
           </div>
         )}
       </div>
-      {(lead || actions) && (
-        <div className="mt-8 flex flex-wrap items-end justify-between gap-x-12 gap-y-8 md:mt-12">
-          {lead && <div className="lead">{lead}</div>}
-          {actions && <div className="flex flex-wrap items-center gap-3">{actions}</div>}
-        </div>
-      )}
     </section>
   );
 }

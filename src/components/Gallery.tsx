@@ -20,7 +20,7 @@ export function Gallery({ name, shots }: { name: string; shots: Shot[] }) {
         {shots.map((s, k) => (
           <li key={s.src} className={k === 0 && n % 2 === 1 ? "md:col-span-2" : ""}>
             <button type="button" onClick={() => { setI(k); box.current?.showModal(); }} className="block w-full cursor-zoom-in text-left" aria-label={`Enlarge screenshot: ${s.caption}`}>
-              <img className="shot" src={s.src} srcSet={`${s.src.replace(".webp", "-sm.webp")} 800w, ${s.src} 1440w`} sizes="(min-width: 768px) 50vw, 100vw" width={1440} height={900} alt={`${name}: ${s.caption}`} loading="lazy" decoding="async" />
+              <img className="shot tilt" src={s.src} srcSet={`${s.src.replace(".webp", "-sm.webp")} 800w, ${s.src} 1440w`} sizes="(min-width: 768px) 50vw, 100vw" width={1440} height={900} alt={`${name}: ${s.caption}`} loading="lazy" decoding="async" />
             </button>
             <p className="mt-4 text-mute">{s.caption}</p>
           </li>

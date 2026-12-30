@@ -9,7 +9,7 @@ export function Screens({ p, eager = false, wide = false }: { p: Project; eager?
   return (
     <div
       className={`relative overflow-hidden rounded-[clamp(16px,2vw,28px)] ${wide ? "aspect-[4/3] md:aspect-[2/1]" : "aspect-[4/3]"}`}
-      style={{ background: `color-mix(in srgb, ${p.tint ?? "#BFEA5A"} 26%, #F2F4EF)` }}
+      style={{ background: `color-mix(in srgb, ${p.tint ?? "#BFEA5A"} 18%, #F5F5F0)` }}
     >
       {p.image && (
         <img
@@ -34,7 +34,7 @@ export function WorkGrid({ projects = PROJECTS, feature = true }: { projects?: P
         const wide = feature && i === 0;
         return (
           <li key={p.id} className={wide ? "lg:col-span-2" : ""}>
-            <Link href={`/work/${p.id}`} className="group block">
+            <Link href={`/work/${p.id}`} className="group tilt block">
               <Screens p={p} wide={wide} />
               <div className={`mt-6 grid gap-x-12 gap-y-2 ${wide ? "lg:grid-cols-12" : ""}`}>
                 <div className={wide ? "lg:col-span-6" : ""}>

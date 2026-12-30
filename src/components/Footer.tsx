@@ -4,9 +4,9 @@ import { NAV, SITE } from "@/content/site";
 
 export function Footer() {
   return (
-    <footer className="on-lime overflow-hidden bg-lime">
+    <footer className="dark">
       <div className="wrap">
-        <div className="grid gap-x-8 gap-y-10 border-t-[1.5px] border-ink py-12 sm:grid-cols-2 lg:grid-cols-12">
+        <div className="grid gap-x-8 gap-y-10 border-t border-white/20 py-12 sm:grid-cols-2 lg:grid-cols-12">
           <p className="max-w-[24rem] text-[1.05rem] leading-relaxed lg:col-span-5">{SITE.tagline} {SITE.reach}</p>
           <nav aria-label="Services" className="lg:col-span-3">
             <ul className="space-y-2.5">
@@ -31,7 +31,6 @@ export function Footer() {
           <p className="flex gap-6"><Link href="/privacy" className="hover:underline">Privacy</Link><Link href="/terms" className="hover:underline">Terms</Link></p>
         </div>
       </div>
-      <p aria-hidden className="-mb-[0.13em] select-none text-center font-display text-[36vw] font-extrabold leading-[0.72] tracking-[-0.07em]">SHRY<span className="ml-[0.03em] inline-block h-[0.17em] w-[0.17em] rounded-full bg-ink" /></p>
     </footer>
   );
 }

@@ -4,11 +4,11 @@ export default {
   theme: {
     extend: {
       colors: {
-        paper: "#F2F4EF",
+        void: "#08090B", paper: "#F5F5F0",
         card: "#FFFFFF",
-        ink: "#10160F",
-        mute: "#535D50",
-        line: "#D2D8CB",
+        ink: "#08090B",
+        mute: "#575A52",
+        line: "#DBDBD1",
         lime: "#BFEA5A",
       },
       fontFamily: {

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Light } from "@/components/Light";
 import { PageHero } from "@/components/PageHero";
 import { ServiceRows } from "@/components/Services";
 import { FAQ } from "@/components/FAQ";
@@ -15,9 +16,11 @@ export const metadata: Metadata = {
 export default function Page() {
   return (
     <>
-      <PageHero path="/services" crumbs={[{ label: "Home", href: "/" }, { label: "Services" }]} lines={["Build it.", "Connect it.", "Keep it running."]} phone="/work/nirmanveda/mobile-sm.webp" lead="One technology partner for the whole life of your systems: the first version, the connections between tools, and day-to-day maintenance." />
-      <section aria-label="Services" className="wrap"><ServiceRows /></section>
+      <PageHero exhibit="window" path="/services" crumbs={[{ label: "Home", href: "/" }, { label: "Services" }]} lines={["Build it.", "Connect it.", "Keep it running."]} lead="One technology partner for the whole life of your systems: the first version, the connections between tools, and day-to-day maintenance." />
+      <Light>
+      <section aria-label="Services" className="wrap pt-[var(--space)]"><ServiceRows /></section>
       <FAQ items={GENERAL_FAQ} />
+      </Light>
       <CTA />
     </>
   );

@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import { Nav } from "@/components/Nav";
+import { StageHost } from "@/components/StageHost";
+import { Tilt } from "@/components/Tilt";
 import { Footer } from "@/components/Footer";
 import { SITE } from "@/content/site";
 
@@ -27,7 +29,7 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image" },
 };
 
-export const viewport: Viewport = { themeColor: "#F2F4EF" };
+export const viewport: Viewport = { themeColor: "#08090B" };
 
 const jsonLd = {
   "@context": "https://schema.org",
@@ -63,10 +65,16 @@ const websiteJsonLd = {
   description: SITE.description,
 };
 
+// Decided before first paint: 3D stage, or the still version for reduced motion and old devices.
+const GL_CHECK = `try{if(!matchMedia("(prefers-reduced-motion: reduce)").matches&&document.createElement("canvas").getContext("webgl2"))document.documentElement.classList.add("gl")}catch(e){}`;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${bricolage.variable} ${geist.variable}`}>
+    <html lang="en" suppressHydrationWarning className={`${bricolage.variable} ${geist.variable}`}>
+      <head><script dangerouslySetInnerHTML={{ __html: GL_CHECK }} /></head>
       <body>
+        <StageHost />
+        <Tilt />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }} />
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-full focus:bg-lime focus:px-5 focus:py-3">Skip to content</a>
