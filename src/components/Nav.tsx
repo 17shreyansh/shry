@@ -27,8 +27,7 @@ export function Nav() {
       const y = window.scrollY;
       let l = false;
       document.querySelectorAll("[data-ground=light]").forEach((e) => { const r = e.getBoundingClientRect(); if (r.top <= 36 && r.bottom > 36) l = true; });
-      const fr = document.querySelector("[data-frame]")?.getBoundingClientRect();
-      const card = !!fr && document.documentElement.classList.contains("gl") && fr.bottom < window.innerHeight * 1.3 && fr.bottom > 0;
+      const film = document.querySelector(".film")?.getBoundingClientRect(), card = document.documentElement.dataset.film === "light" && !!film && film.bottom > 36;
       setLight(l || card); setSolid(l && !card);
       if (Math.abs(y - last) > 6) { setHidden(y > last && y > 160); last = y; }
     };

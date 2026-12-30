@@ -3,13 +3,17 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { gsap } from "@/lib/gsap";
 import { PROJECTS } from "@/content/site";
-import { OBJECTS, clamp, curve, drivers, input, lean, mix, resetWorld, smooth, world, type ObjectName } from "./world";
-import { waveVert, waveFrag, planVert, planFrag, panelVert, panelFrag } from "./shaders";
+import { DIST, OBJECTS, clamp, curve, drivers, input, lean, mix, resetWorld, smooth, world, type ObjectName } from "./world";
+import { waveVert, waveFrag, planVert, planFrag, panelVert, panelFrag, floorVert, floorFrag } from "./shaders";
 import { CARDS, UH, UW, drawUI } from "./ui";
 
-const FOV = 30, DIST = 5 / Math.tan((FOV / 2) * (Math.PI / 180));
 const LIME = new THREE.Color("#BFEA5A"), BONE = new THREE.Color("#F1F1EA"), GRAPHITE = new THREE.Color("#3A3D3C");
 const damp = (a: number, b: number, k: number, dt: number) => mix(a, b, 1 - Math.exp(-k * dt));
+
+/** Hall positions: x, y, z, turn, scale. */
+const HALL: [number, number, number, number, number][] = [[-3.4, 0.2, -4, 0.42, 1], [3.4, 0.2, -23, -0.42, 1], [0, 0.35, -43, 0, 1.12]];
+/** Marble run: rail radius, drop per turn, turns between the first and last gate, ball size. */
+const RUN = { r: 4.6, pitch: 4.4, turns: 3, ball: 0.5 };
 
 /** Rounded rectangle with 0-1 UVs, or UVs cropped from the phone's UI canvas. */
 function plate(w: number, h: number, r: number, crop?: { x: number; y: number; w: number; h: number }) {
@@ -34,8 +38,8 @@ const loop = (w: number, h: number, r: number, z: number, cx = 0, cy = 0) => {
 export class Stage {
   private renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
-  private cam = new THREE.PerspectiveCamera(FOV, 1, 0.1, 80);
-  private u = { uT: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) }, uWave: { value: new THREE.Vector4() }, uGlow: { value: 0 }, uPlan: { value: 0 }, uPtr: { value: new THREE.Vector2(0.5, 0.5) }, uScan: { value: 2 }, uOp: { value: 1 }, uDraw: { value: 1 } };
+  private cam = new THREE.PerspectiveCamera(30, 1, 0.08, 120);
+  private u = { uT: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) }, uWave: { value: new THREE.Vector4() }, uGlow: { value: 0 }, uPlan: { value: 0 }, uPtr: { value: new THREE.Vector2(0.5, 0.5) }, uScan: { value: 2 }, uOp: { value: 1 }, uDraw: { value: 1 }, uBg: { value: new THREE.Vector3() }, uBgK: { value: 0 }, uOn: { value: 0 } };
   private waveMesh: THREE.Mesh;
   private limeLight = new THREE.PointLight("#BFEA5A", 0, 30, 1.4);
   private phone = new THREE.Group();
@@ -43,7 +47,13 @@ export class Stage {
   private cards: THREE.Mesh[] = [];
   private plan = new THREE.Group();
   private gallery = new THREE.Group();
-  private panels: { g: THREE.Group; main: THREE.ShaderMaterial; small: THREE.ShaderMaterial; sm: THREE.Mesh }[] = [];
+  private panels: { g: THREE.Group; main: THREE.ShaderMaterial; small: THREE.ShaderMaterial; sm: THREE.Mesh; mir: THREE.ShaderMaterial; mirror: THREE.Mesh }[] = [];
+  private floor!: THREE.Mesh;
+  private veil!: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
+  private ballAt = new THREE.Vector3();
+  private rail = (u: number, dr: number, dy: number, out: THREE.Vector3) => { const a = u * Math.PI * 2, R = RUN.r + dr; return out.set(Math.sin(a) * R, -u * RUN.pitch + dy, Math.cos(a) * R); };
+  private eye = new THREE.Vector3();
+  private aim = new THREE.Vector3();
   private objs = {} as Record<ObjectName, THREE.Group>;
   private anim: ((t: number, dt: number) => void)[] = [];
   private word = new THREE.Group();
@@ -69,6 +79,11 @@ export class Stage {
     this.waveMesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), wm);
     this.waveMesh.frustumCulled = false; this.waveMesh.renderOrder = -10;
     this.scene.add(this.waveMesh, this.phone, this.gallery, this.word, this.track, this.limeLight);
+    this.floor = new THREE.Mesh(new THREE.PlaneGeometry(44, 130).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ vertexShader: floorVert, fragmentShader: floorFrag, uniforms: this.u, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+    this.floor.position.set(0, -3.3, -34);
+    this.veil = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ vertexShader: "void main(){ gl_Position=vec4(position.xy,-1.,1.); }", fragmentShader: "uniform vec4 uC; void main(){ gl_FragColor=uC; }", uniforms: { uC: { value: new THREE.Vector4() } }, transparent: true, depthTest: false, depthWrite: false, toneMapped: false }));
+    this.veil.frustumCulled = false; this.veil.renderOrder = 100;
+    this.scene.add(this.floor, this.veil);
     const key = new THREE.DirectionalLight("#ffffff", 1.7); key.position.set(3, 7, 9);
     const rim = new THREE.DirectionalLight("#f3f5ea", 1.1); rim.position.set(-8, 3, -4);
     this.scene.add(key, rim);
@@ -173,23 +188,23 @@ export class Stage {
         const o = world.obj.window; if (!o.on) return;
         bits.forEach(({ g, s: q }, i) => {
           const a = 1 - Math.pow(1 - clamp(o.p * 1.9 - i * 0.055), 3), f = 1 - a, lift = names[i].startsWith("w_col") ? 0.24 : names[i].startsWith("w_card") ? 0.2 + 0.05 * (i % 3) : i === 15 ? 0.34 : i ? 0.06 : 0, breathe = Math.sin(t * 0.9 + i) * 0.025 * (i ? 1 : 0);
-          g.position.set(q[0] * 9 * f, q[1] * 7 * f + (i ? 0 : -2 * f), (i ? 3 + q[2] * 5 : 0) * f + (lift + breathe) * a + (Math.abs(this.spin.vx) + Math.abs(this.spin.vy)) * 0.25 * i * a * 0.3);
-          g.rotation.set(q[1] * 4 * f, q[0] * 5 * f, q[2] * 3 * f); g.scale.setScalar(Math.max(0.001, smooth(a * 1.6)));
+          g.position.set(q[0] * 13 * f, q[1] * 10 * f, (15 + q[2] * 12) * f + (lift + breathe) * a + (Math.abs(this.spin.vx) + Math.abs(this.spin.vy)) * 0.25 * i * a * 0.3);
+          g.rotation.set(q[1] * 4 * f, q[0] * 5 * f, q[2] * 3 * f); g.scale.setScalar(Math.max(0.001, smooth(a * 5)));
         });
       });
     }
     {
-      const n = 5, im = new THREE.InstancedMesh(geo("link"), flat.shell.clone(), n), c = new THREE.Color();
+      const n = 15, im = new THREE.InstancedMesh(geo("link"), flat.shell.clone(), n), c = new THREE.Color();
       this.objs.links.add(im);
       this.anim.push((t) => {
         if (!world.obj.links.on) return;
-        const p = smooth(world.obj.links.p), loose = 1 - p;
-        for (let i = 0; i < n; i++) {
-          const o = i - 2, sway = Math.sin(t * 0.9 + i * 0.8) * 0.1;
+        const p = smooth(world.obj.links.p), loose = 1 - p, long = !!world.obj.links.pose, N = (im.count = long ? n : 5);
+        for (let i = 0; i < N; i++) {
+          const o = i - (N - 1) / 2, sway = Math.sin(t * 0.9 + i * 0.8) * 0.1;
           V.set(sway * 0.8 + (i % 2 ? 1 : -1) * loose * 2.6, o * (1.72 + loose * 0.5), (i % 2 ? 1 : -1) * loose * 1.6);
           Q.setFromEuler(E.set(sway, (i % 2 ? Math.PI / 2 : 0) + sway + loose * 2, sway * 0.7)); im.setMatrixAt(i, M.compose(V, Q, Z.setScalar(0.83)));
-          const pulse = Math.exp(-1.6 * Math.pow(((t * 0.45 + 0.1) % 1.5) * 5 - 1 - (n - 1 - i), 2)) * p;
-          im.setColorAt(i, c.copy(i % 2 ? GRAPHITE : BONE).lerp(LIME, pulse));
+          const pulse = Math.exp(-1.6 * Math.pow(((t * 0.45 + 0.1) % 1.5) * N - 1 - (N - 1 - i), 2)) * p;
+          im.setColorAt(i, c.copy(i % 2 ? GRAPHITE : BONE).lerp(long ? BONE : LIME, pulse));
         }
         im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true;
       });
@@ -220,7 +235,7 @@ export class Stage {
           const q = pins[i], w = 0.5 + 0.5 * Math.sin(q.x * 1.7 + t * 1.2) * Math.cos(q.y * 1.9 - t * 0.9), r = (q.x - hit.x) ** 2 + (q.y - hit.y) ** 2, press = Math.exp(-r * 2.4);
           const h = Math.max(0.06, mix(0.2 + w * 0.75, 0.16 + 0.1 * w + q.tick * 0.95, form) * smooth(o.p * 2) * (1 - 0.8 * press));
           im.setMatrixAt(i, M.compose(V.set(q.x, q.y, 0), Q.identity(), Z.set(1, 1, h)));
-          im.setColorAt(i, c.copy(GRAPHITE).lerp(BONE, smooth(h * 0.9 + 0.12)).lerp(LIME, q.tick * form));
+          im.setColorAt(i, c.copy(GRAPHITE).lerp(BONE, smooth(h * 0.9 + 0.12)).lerp(LIME, Math.max(q.tick * form, smooth((w - 0.62) * 3.2) * (1 - form) * 0.9)));
         }
         im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true;
       });
@@ -228,44 +243,55 @@ export class Stage {
 
     /* ---- marble run ---- */
     {
-      const R = 2.5, PITCH = 3.1, TURNS = 3, a0 = -1.2, a1 = TURNS + 0.75, at = (u: number, r: number, dy = 0) => { const a = u * Math.PI * 2; return new THREE.Vector3(Math.sin(a) * r, -u * PITCH + dy, Math.cos(a) * r); };
-      class Rail extends THREE.Curve<THREE.Vector3> { constructor(private r: number, private dy: number) { super(); } getPoint(k: number) { return at(mix(a0, a1, k), this.r, this.dy); } }
+      const { r: R, turns } = RUN, a0 = -1.25, a1 = turns + 0.8, V3 = () => new THREE.Vector3(), rail = this.rail;
+      class Rail extends THREE.Curve<THREE.Vector3> { constructor(private dr: number, private dy: number) { super(); } getPoint(k: number) { return rail(mix(a0, a1, k), this.dr, this.dy, new THREE.Vector3()); } }
       const spinner = new THREE.Group(); this.track.add(spinner);
-      for (const [r, dy, w] of [[R - 0.24, -0.3, 0.055], [R + 0.24, -0.3, 0.055], [R, -0.52, 0.035]] as const) spinner.add(new THREE.Mesh(new THREE.TubeGeometry(new Rail(r, dy), 420, w, 8), w > 0.04 ? flat.shell : flat.metal));
-      const ties = 150, tie = new THREE.InstancedMesh(new THREE.BoxGeometry(0.6, 0.035, 0.07), flat.metal, ties), post = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.028, 0.028, 1, 8), flat.metal, 20);
-      for (let i = 0; i < ties; i++) { const u = mix(a0, a1, i / ties), a = u * Math.PI * 2; tie.setMatrixAt(i, M.compose(at(u, R, -0.4), Q.setFromAxisAngle(up, a + Math.PI / 2), Z.set(1, 1, 1))); }
-      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, (a1 - a0) * PITCH + 1.5, 32), flat.dark); col.position.y = (-(a0 + a1) * PITCH) / 2; spinner.add(col);
-      for (let i = 0; i < 20; i++) { const u = mix(a0, a1, (i + 0.5) / 20), a = u * Math.PI * 2; post.setMatrixAt(i, M.compose(at(u, R / 2, -0.52), new THREE.Quaternion().setFromUnitVectors(up, new THREE.Vector3(Math.sin(a), 0, Math.cos(a))), Z.set(1, R, 1))); }
+      for (const [dr, dy, w] of [[-0.36, -0.44, 0.075], [0.36, -0.44, 0.075], [0, -0.8, 0.055]] as const) spinner.add(new THREE.Mesh(new THREE.TubeGeometry(new Rail(dr, dy), 560, w, 8), w > 0.06 ? flat.shell : flat.metal));
+      const ties = 260, tie = new THREE.InstancedMesh(new THREE.BoxGeometry(0.86, 0.05, 0.1), flat.metal, ties), post = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.04, 0.04, 1, 8), flat.metal, 26), v = V3();
+      for (let i = 0; i < ties; i++) { const u = mix(a0, a1, i / ties); tie.setMatrixAt(i, M.compose(rail(u, 0, -0.56, v), Q.setFromAxisAngle(up, u * Math.PI * 2 + Math.PI / 2), Z.set(1, 1, 1))); }
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, (a1 - a0) * RUN.pitch + 6, 32), flat.dark); col.position.y = (-(a0 + a1) * RUN.pitch) / 2; spinner.add(col);
+      for (let i = 0; i < 26; i++) { const u = mix(a0, a1, (i + 0.5) / 26), a = u * Math.PI * 2; post.setMatrixAt(i, M.compose(rail(u, -R / 2, -0.8, v), new THREE.Quaternion().setFromUnitVectors(up, new THREE.Vector3(Math.sin(a), 0, Math.cos(a))), Z.set(1, R, 1))); }
       spinner.add(tie, post);
-      // a gate at every step; its marks light up once the ball is through
-      const gates = Array.from({ length: TURNS + 1 }, (_, i) => { const g = part("ringC"), lamp = new THREE.Mesh(new THREE.TorusGeometry(0.86, 0.035, 10, 72), new THREE.MeshBasicMaterial({ color: "#2c2f2a", toneMapped: false })), h = new THREE.Group(); g.scale.setScalar(0.66); h.add(g, lamp); const u = i + 0.045, a = u * Math.PI * 2; h.position.copy(at(u, R, 0.05)); h.rotation.y = a + Math.PI / 2; spinner.add(h); return lamp.material as THREE.MeshBasicMaterial; });
-      const ball = new THREE.Mesh(new THREE.SphereGeometry(0.31, 48, 32), ballMat), mark = new THREE.Mesh(new THREE.TorusGeometry(0.31, 0.02, 8, 48), flat.dark), roll = new THREE.Group(); roll.add(ball, mark); roll.position.set(0, 0, R); this.track.add(roll);
-      const off = new THREE.Color("#2c2f2a"); let p0 = 0;
+      // a gate at every step; its ring lights up once the ball is through
+      const gates = Array.from({ length: turns + 1 }, (_, i) => { const g = part("ringC"), lamp = new THREE.Mesh(new THREE.TorusGeometry(1.42, 0.055, 10, 80), new THREE.MeshBasicMaterial({ color: "#2c2f2a", toneMapped: false })), h = new THREE.Group(); g.scale.setScalar(1.08); h.add(g, lamp); const u = i + 0.03; rail(u, 0, 0.25, h.position); h.rotation.y = u * Math.PI * 2 + Math.PI / 2; spinner.add(h); return lamp.material as THREE.MeshBasicMaterial; });
+      const ball = new THREE.Mesh(new THREE.SphereGeometry(RUN.ball, 56, 40), ballMat), mark = new THREE.Mesh(new THREE.TorusGeometry(RUN.ball * 0.995, 0.03, 8, 56), flat.dark), roll = new THREE.Group(), steer = new THREE.Group(); roll.add(ball, mark); steer.add(roll); this.track.add(steer);
+      const off = new THREE.Color("#2c2f2a"), front = V3(); let p0 = 0;
       this.anim.push((t, dt) => {
-        const k = world.track; this.track.visible = k.on > 0.004; if (!this.track.visible) return;
-        p0 = damp(p0, k.p, 14, dt); const a = p0 * Math.PI * 2;
-        spinner.rotation.y = -a; spinner.position.y = p0 * PITCH; roll.rotation.z = -a * (R / 0.31);
+        const k = world.track; this.track.visible = k.on > 0.004; if (!this.track.visible) { p0 = k.p; return; }
+        p0 = k.ride ? k.p : damp(p0, k.p, 14, dt); const a = p0 * Math.PI * 2;
         gates.forEach((m, i) => m.color.copy(off).lerp(LIME, smooth((p0 - i) * 9 + 0.4)));
-        this.track.position.set(k.x, k.y, 0); this.track.scale.setScalar(k.s * smooth(k.on)); this.track.rotation.set(0.3 - this.ptr.y * 0.12, this.ptr.x * 0.16 - 0.5, 0.03);
+        roll.rotation.z = -a * (R / RUN.ball);
+        if (k.ride) {
+          // the run stands still and the camera travels
+          spinner.rotation.y = 0; spinner.position.y = 0; this.track.position.set(0, 0, 0); this.track.rotation.set(0, 0, 0); this.track.scale.setScalar(1);
+          steer.rotation.y = a; rail(p0, 0, 0, steer.position);
+          if (k.launch > 0) { front.copy(this.aim).sub(this.eye).normalize().multiplyScalar(1.5).add(this.eye); steer.position.lerp(front, smooth(k.launch)); }
+          steer.scale.setScalar(1 + k.launch * k.launch * 1.6);
+        } else {
+          spinner.rotation.y = -a; spinner.position.y = p0 * RUN.pitch; steer.rotation.y = 0; steer.position.set(0, 0, R); steer.scale.setScalar(1);
+          this.track.position.set(k.x, k.y, 0); this.track.scale.setScalar(k.s * 0.56 * smooth(k.on)); this.track.rotation.set(0.3 - this.ptr.y * 0.12, this.ptr.x * 0.16 - 0.5, 0.03);
+        }
+        this.ballAt.copy(steer.position);
       });
     }
 
     /* ---- closing wordmark ---- */
     // letters and dot sit exactly where the logo file puts them
     const w = part("wordmark"), dot = new THREE.Mesh(new THREE.SphereGeometry(0.379, 48, 32), ballMat); dot.position.set(3.404, -0.621, 0);
-    this.word.add(w, dot); this.word.userData = { dot, y: dot.position.y, width: 7.9 };
+    this.word.add(w, dot); this.word.userData = { dot, y: dot.position.y };
 
     /* ---- work gallery ---- */
     const loader = new THREE.TextureLoader();
     PROJECTS.forEach((p) => {
       const mk = (src: string, w: number, h: number, r: number, bend: number) => {
         const m = new THREE.ShaderMaterial({ vertexShader: panelVert, fragmentShader: panelFrag, transparent: true, toneMapped: false,
-          uniforms: { uMap: { value: null }, uSize: { value: new THREE.Vector2(w, h) }, uR: { value: r }, uOn: { value: 0 }, uLit: { value: 1 }, uSheen: { value: 0 }, uBend: { value: bend }, uV: { value: 0 } } });
+          uniforms: { uMap: { value: null }, uSize: { value: new THREE.Vector2(w, h) }, uR: { value: r }, uOn: { value: 0 }, uLit: { value: 1 }, uSheen: { value: 0 }, uBend: { value: bend }, uV: { value: 0 }, uMir: { value: 0 } } });
         loader.load(src, (t) => { t.colorSpace = THREE.NoColorSpace; t.anisotropy = 8; m.uniforms.uMap.value = t; this.renderer.initTexture(t); });
         return { m, mesh: new THREE.Mesh(new THREE.PlaneGeometry(w, h, 40, 8), m) };
       };
       const a = mk(p.image!, 8.6, 5.375, 0.22, 0.085), b = mk(p.mobile!.replace(".webp", "-sm.webp"), 1.75, 3.787, 0.24, 0.0001), g = new THREE.Group();
-      b.mesh.position.set(3.7, -1.25, 1.5); b.mesh.renderOrder = 2; g.add(a.mesh, b.mesh); this.gallery.add(g); this.panels.push({ g, main: a.m, small: b.m, sm: b.mesh });
+      b.mesh.position.set(3.7, -1.25, 1.5); b.mesh.renderOrder = 2; const mir = a.m.clone(); mir.uniforms.uMap = a.m.uniforms.uMap; mir.uniforms.uMir.value = 1; mir.side = THREE.DoubleSide;
+      const mirror = new THREE.Mesh(a.mesh.geometry, mir); mirror.scale.y = -1; g.add(a.mesh, b.mesh, mirror); this.gallery.add(g); this.panels.push({ g, main: a.m, small: b.m, sm: b.mesh, mir, mirror });
     });
 
     // compile everything now, so nothing hitches mid-scroll
@@ -277,7 +303,7 @@ export class Stage {
 
   private resize = () => {
     this.vw = window.innerWidth; this.vh = this.canvas.clientHeight || window.innerHeight;
-    this.cam.aspect = this.vw / this.vh; this.cam.updateProjectionMatrix(); this.wide = 10 * this.cam.aspect;
+    this.cam.aspect = this.vw / this.vh; this.wide = 10 * this.cam.aspect;
     this.renderer.setPixelRatio(this.dpr); this.renderer.setSize(this.vw, this.vh, false);
     this.renderer.getDrawingBufferSize(this.u.uRes.value);
   };
@@ -313,7 +339,13 @@ export class Stage {
     lean.c = P.x * 0.13; lean.a = (1 + P.y * 0.12) * (info.narrow ? 0.8 : 1); lean.w = info.narrow ? 1.45 : 1;
     this.u.uT.value = t; this.u.uWave.value.set(w.wave.y, w.wave.a * lean.a, w.wave.c + lean.c, w.wave.w * lean.w); this.u.uGlow.value = w.wave.glow; this.u.uPlan.value = w.wave.plan; this.u.uPtr.value.set(P.x / 2 + 0.5, P.y / 2 + 0.5);
     this.limeLight.position.set((w.wave.c + lean.c - 0.5) * this.wide, (curve(w.wave.c + lean.c, t) - 0.5) * 10 - 0.5, 4); this.limeLight.intensity = w.wave.glow * 20;
-    if (!this.ready) { this.phone.visible = this.gallery.visible = this.word.visible = this.track.visible = false; this.renderer.render(this.scene, this.cam); return; }
+    const rgb = (h: string, a: number) => (parseInt(h.slice(1), 16) >> a & 255) / 255;
+    this.u.uBg.value.set(rgb(w.bg.c, 16), rgb(w.bg.c, 8), rgb(w.bg.c, 0)); this.u.uBgK.value = w.bg.k;
+    this.veil.visible = w.veil.k > 0.002; this.veil.material.uniforms.uC.value.set(rgb(w.veil.c, 16), rgb(w.veil.c, 8), rgb(w.veil.c, 0), w.veil.k);
+    this.floor.visible = w.gallery.hall && w.gallery.on > 0; this.u.uOn.value = w.gallery.on;
+    this.scene.environmentIntensity = 1 - 0.25 * w.bg.k;
+    if (!this.ready) this.shoot(P);
+    if (!this.ready) { this.phone.visible = this.gallery.visible = this.word.visible = this.track.visible = this.floor.visible = false; this.renderer.render(this.scene, this.cam); return; }
 
     // drag to spin
     const sp = this.spin; sp.vx = damp(sp.vx + input.spinX, 0, 2.2, dt); sp.vy = damp(sp.vy + input.spinY, 0, 2.2, dt); input.spinX = input.spinY = 0;
@@ -323,8 +355,8 @@ export class Stage {
     const ph = w.phone; this.phone.visible = ph.on > 0.001;
     if (this.phone.visible) {
       const open = ph.open;
-      this.phone.position.set(ph.x, ph.y + Math.sin(t * 0.8) * 0.05, 0); this.phone.scale.setScalar(ph.s);
-      this.phone.rotation.set(ph.rx - P.y * 0.1 + sp.x, ph.ry + P.x * 0.16 + sp.y * open, ph.rz);
+      const calm = w.cam.calm; this.phone.position.set(ph.x, ph.y + Math.sin(t * 0.8) * 0.05 * calm, 0); this.phone.scale.setScalar(ph.s);
+      this.phone.rotation.set(ph.rx + (sp.x - P.y * 0.1) * calm, ph.ry + (P.x * 0.16 + sp.y * open) * calm, ph.rz);
       const gaps = [1.35, 0.35, -0.65, -1.6];
       this.layers.forEach((l, i) => {
         this.focus[i] = damp(this.focus[i], w.phone.focus === i ? 1 : 0, 6, dt);
@@ -335,16 +367,25 @@ export class Stage {
       this.u.uScan.value = ph.scan; this.u.uDraw.value = ph.draw; this.u.uOp.value = 1; this.plan.visible = ph.scan < 1.05 && ph.draw > 0;
     }
 
-    /* gallery: a curved wall around the viewer */
+    /* gallery: a curved wall around the viewer, or a hall the camera flies down */
     const ga = w.gallery; this.gallery.visible = ga.on > 0.001;
     if (this.gallery.visible) {
-      const narrow = info.narrow, fit = Math.min(narrow ? 1 : 0.92, this.wide / (narrow ? 8.9 : 13.5)); this.gallery.scale.setScalar(fit); this.gallery.position.set(0, narrow ? 1.2 : 0.3, 0);
+      const narrow = info.narrow, fit = ga.hall ? 1 : Math.min(narrow ? 1 : 0.92, this.wide / (narrow ? 8.9 : 13.5)); this.gallery.scale.setScalar(fit); this.gallery.position.set(0, ga.hall ? 0 : narrow ? 1.2 : 0.3, 0);
       this.panels.forEach((q, i) => {
-        const o = i - ga.f, a = o * 0.62, R = 16; q.g.visible = Math.abs(o) < 1.7;
+        const o = i - ga.f, near = clamp(1 - Math.abs(o)); q.mirror.visible = ga.hall;
+        for (const m of [q.main, q.small, q.mir]) m.uniforms.uOn.value = ga.on;
+        if (ga.hall) {
+          const [x, y, z, ry, k] = HALL[i % HALL.length]; q.g.visible = true; q.g.position.set(x, y, z); q.g.rotation.set(0, ry, 0); q.g.scale.setScalar(k);
+          q.mirror.position.y = (2 * (-3.3 - y)) / k; const lit = 0.55 + 0.45 * near; q.main.uniforms.uLit.value = q.small.uniforms.uLit.value = q.mir.uniforms.uLit.value = lit;
+          q.main.uniforms.uSheen.value = 0.2 + o * -1.4; q.small.uniforms.uSheen.value = 0.3 + P.x * 0.6; q.main.uniforms.uV.value = q.small.uniforms.uV.value = q.mir.uniforms.uV.value = 0;
+          const side = i === 0 ? -1 : 1; q.sm.position.set(3.9 * side, -0.95 + Math.sin(t * 0.9 + i) * 0.08, 1.9); q.sm.rotation.y = -0.16 * side;
+          return;
+        }
+        const a = o * 0.62, R = 16; q.g.visible = Math.abs(o) < 1.7; q.g.scale.setScalar(1);
         q.g.position.set(Math.sin(a) * R, 0, R * (1 - Math.cos(a))); q.g.rotation.set(-P.y * 0.035, -a + P.x * 0.05, 0);
-        const near = clamp(1 - Math.abs(o)); q.main.uniforms.uOn.value = q.small.uniforms.uOn.value = ga.on; q.main.uniforms.uLit.value = q.small.uniforms.uLit.value = near;
+        q.main.uniforms.uLit.value = q.small.uniforms.uLit.value = near;
         q.main.uniforms.uSheen.value = 0.5 + P.x * 0.45 - o * 1.2; q.small.uniforms.uSheen.value = 0.3 + P.x * 0.6; q.main.uniforms.uV.value = q.small.uniforms.uV.value = clamp(input.scrollV * 0.012, -1, 1);
-        q.sm.position.x = 3.7 + o * 3.4; q.sm.position.y = -1.05 + Math.sin(t * 0.9 + i) * 0.07 + P.y * 0.12; q.sm.rotation.y = -0.14 + P.x * 0.12;
+        q.sm.position.set(3.7 + o * 3.4, -1.05 + Math.sin(t * 0.9 + i) * 0.07 + P.y * 0.12, 1.5); q.sm.rotation.y = -0.14 + P.x * 0.12;
       });
     }
 
@@ -352,21 +393,35 @@ export class Stage {
     for (const n of OBJECTS) {
       const o = w.obj[n], g = this.objs[n]; g.visible = o.on > 0.004; if (!g.visible) continue;
       g.position.set(o.x, o.y + Math.sin(t * 0.7) * 0.08, 0); g.scale.setScalar(o.s * smooth(o.on));
+      if (o.pose) { g.rotation.order = "ZXY"; g.rotation.set(o.pose[0] - P.y * 0.07 + sp.x, o.pose[1] + P.x * 0.1 + sp.y, o.pose[2]); sp.y = damp(sp.y, 0, 1.2, dt); continue; }
+      g.rotation.order = "XYZ";
       const face = n === "window" || n === "pins"; // these have a front, so they sway instead of turning
       g.rotation.set((face ? 0.2 : 0.42) - P.y * 0.25 + sp.x, (face ? -0.42 + Math.sin(t * 0.4) * 0.1 : t * (n === "links" ? 0.25 : 0.16)) + P.x * 0.35 + sp.y + (1 - o.on) * (face ? 1.1 : 2.2), n === "links" ? 0.42 : 0);
       if (face && Math.abs(sp.vy) < 0.05) sp.y = damp(sp.y, Math.round(sp.y / (Math.PI * 2)) * Math.PI * 2, 1.5, dt);
     }
+    this.shoot(P);
     for (const a of this.anim) a(t, dt);
 
     /* wordmark */
     const wd = w.word; this.word.visible = wd.on > 0.001;
     if (this.word.visible) {
-      const s = Math.min(1.5, (this.wide * 0.9) / this.word.userData.width) * wd.s, d = this.word.userData.dot as THREE.Mesh, k2 = wd.on;
-      this.word.scale.setScalar(s); this.word.position.set(0, wd.y, 0); this.word.rotation.set(mix(-1.25, -0.06, smooth(k2)) - P.y * 0.2, P.x * 0.38, 0);
+      const s = wd.s, d = this.word.userData.dot as THREE.Mesh, k2 = wd.on;
+      this.word.scale.setScalar(s); this.word.position.set(0, wd.y, 0); this.word.rotation.set(-0.05 - P.y * 0.16 * k2, P.x * 0.32 * k2, 0);
       const b = clamp(k2 * 1.8 - 0.8), bounce = Math.abs(Math.cos(b * Math.PI * 2.5)) * (1 - b) ** 1.6; d.position.y = this.word.userData.y + bounce * 5; d.visible = b > 0;
     }
     this.renderer.render(this.scene, this.cam);
   };
+
+  /** Points the camera. On the marble run it is tied to the ball; everywhere else the scene gives a position and a target. */
+  private shoot(P: { x: number; y: number }) {
+    const c = world.cam, k = world.track, C = this.cam;
+    if (k.on > 0 && k.ride) {
+      const h = world.chase; this.rail(k.p - h.lag, h.dr, h.dy, this.eye); this.rail(k.p + 0.02, h.dr * 0.06, 0.15, this.aim);
+      this.eye.x += P.x * 0.25; this.eye.y += P.y * 0.25;
+    } else { this.eye.set(c.x + P.x * 0.35 * c.calm, c.y + P.y * 0.25 * c.calm, c.z); this.aim.set(c.tx, c.ty, c.tz); }
+    C.position.copy(this.eye); C.up.set(0, 1, 0); C.lookAt(this.aim); C.rotateZ(c.roll);
+    C.fov = c.fov; C.updateProjectionMatrix(); C.projectionMatrix.elements[8] = -c.sx; C.projectionMatrix.elements[9] = -c.sy; C.projectionMatrixInverse.copy(C.projectionMatrix).invert();
+  }
 
   dispose() {
     this.dead = true; gsap.ticker.remove(this.tick); window.removeEventListener("resize", this.resize); window.removeEventListener("pointermove", this.move);
