@@ -23,7 +23,7 @@ export function StageHost() {
     let stage: { dispose(): void } | null = null, gone = false;
     const start = () => import("@/gl/stage").then(({ Stage }) => {
       if (gone || !canvas.current) return;
-      stage = new Stage(canvas.current, () => document.documentElement.classList.add("gl-ready"));
+      stage = new Stage(canvas.current, () => document.documentElement.classList.add("gl-ready"), () => { document.documentElement.classList.remove("gl"); ScrollTrigger.refresh(); });
     }).catch(() => document.documentElement.classList.remove("gl"));
     const id = requestAnimationFrame(() => window.setTimeout(start, 60));
     return () => { gone = true; cancelAnimationFrame(id); gsap.ticker.remove(raf); l.destroy(); stage?.dispose(); };

@@ -28,6 +28,7 @@ Dark sections look through to one fixed 3D stage; light sections are plain, fast
       python assets3d/build.py public/brand/shry-logo-dark.svg raw.glb
       npx @gltf-transform/cli optimize raw.glb public/3d/shry.glb --compress meshopt --flatten false --join false --simplify false --instance false --palette false
 
+  Then update the code in `MODELS` in `src/gl/stage.ts`, or returning visitors keep the old file.
 - `src/components/Logo.tsx`: the wordmark from `public/brand`, used in the nav and the still footer. The 3D wordmark is extruded from the same file.
 - `html.gl` is set before first paint when WebGL2 is available and motion is allowed. Without it, every section has a still version (`.still`).
 - Type: Bricolage Grotesque (`t0` to `t4`) and Geist, self-hosted in `src/fonts`.
