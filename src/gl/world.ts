@@ -10,23 +10,30 @@ export type World = {
   wave: { y: number; a: number; c: number; w: number; glow: number; plan: number };
   phone: { on: number; scan: number; draw: number; rx: number; ry: number; rz: number; x: number; y: number; s: number; open: number; focus: number };
   /** `hall` strings the screens along a corridor for the camera to fly through; otherwise they curve round the viewer. */
-  gallery: { on: number; f: number; hall: boolean };
+  gallery: { on: number; f: number; hall: boolean; open: number[] };
   /** Each object: visibility 0-1, position in world units, scale, and its own 0-1 progress. */
   obj: Record<ObjectName, { on: number; x: number; y: number; s: number; p: number; pose: [number, number, number] | null }>;
-  /** Marble run: `p` is how many of its turns the ball has rolled down. */
-  track: { on: number; p: number; x: number; y: number; s: number; ride: boolean; launch: number };
+  /** Scraps, plan, tower, running system: `p` goes 0 to 3. */
+  system: { on: number; p: number; x: number; y: number; s: number; spin: number };
+  people: { on: number; f: number; y: number };
+  /** The visitor's plan as a model. `items` are module names; raise `version` to rebuild. */
+  plot: { on: number; x: number; y: number; s: number; items: string[]; version: number };
+  /** What the pin board shows once it settles. "tick" is drawn, anything else is set in type. */
+  glyph: string;
+  /** True once the home page is open, so its pictures are worth loading. */
+  home: boolean;
   /** Camera. `sx`/`sy` are lens shifts: they slide the picture across the frame without changing perspective. */
   cam: { x: number; y: number; z: number; tx: number; ty: number; tz: number; fov: number; roll: number; sx: number; sy: number; calm: number };
-  /** Chase camera on the marble run: how far behind the ball, how far outside the rail, how high. */
-  chase: { lag: number; dr: number; dy: number };
   /** The city: how tall it stands, how far it has travelled, its ground, the clear lane, and a shockwave (`rip` strength, `rad` radius). */
   city: { on: number; rise: number; z: number; base: number; lane: number; rip: number; rad: number; scale: number; cx: number; cz: number; lit: number; fog: number };
   /** Set pieces, 0 or 1 (arms slide in). `work` lets the arms follow the parts; `turn` drives gears and arena. */
-  set: { arch: number; arms: number; work: number; gears: number; arena: number; dust: number; turn: number };
+  set: { arch: number; arms: number; work: number; gears: number; arena: number; dust: number; turn: number; ax: number };
   /** Camera look: lens blur strength, focus distance (0 = whatever the camera looks at), haze, glow. */
   fx: { dof: number; focus: number; haze: number; bloom: number; shadow: number };
   /** Flat ground behind the scene, and a flat colour in front of it for cuts. */
   bg: { c: string; k: number };
+  /** A second flat ground below height `y` (0 bottom, 1 top), for when two sections share the screen. */
+  split: { c: string; k: number; y: number };
   veil: { c: string; k: number };
   word: { on: number; y: number; s: number };
   /** The canvas itself: inset (0 = full bleed) and vertical offset in px. */
@@ -41,15 +48,19 @@ const idle = () => ({ on: 0, x: 0, y: 0, s: 1, p: 1, pose: null });
 export const world: World = {
   wave: { y: 0, a: 0, c: 0.5, w: 0.4, glow: 0, plan: 0 },
   phone: { on: 0, scan: 2, draw: 1, rx: 0, ry: 0, rz: 0, x: 0, y: 0, s: 1, open: 0, focus: -1 },
-  gallery: { on: 0, f: 0, hall: false },
+  gallery: { on: 0, f: 0, hall: false, open: [0, 0, 0] },
   obj: { window: idle(), links: idle(), gyro: idle(), pins: idle() },
-  track: { on: 0, p: 0, x: 0, y: 0, s: 1, ride: false, launch: 0 },
+  system: { on: 0, p: 0, x: 0, y: 0, s: 1, spin: 0 },
+  people: { on: 0, f: 0, y: 0 },
+  plot: { on: 0, x: 0, y: 0, s: 1, items: [], version: 0 },
+  glyph: "tick",
+  home: false,
   cam: { ...HOME },
-  chase: { lag: 0.13, dr: 1.2, dy: 1.5 },
   city: { ...CITY },
-  set: { arch: 0, arms: 0, work: 0, gears: 0, arena: 0, dust: 0, turn: 0 },
+  set: { arch: 0, arms: 0, work: 0, gears: 0, arena: 0, dust: 0, turn: 0, ax: 0 },
   fx: { dof: 0, focus: 0, haze: 0, bloom: 1, shadow: 0 },
   bg: { c: "#BFEA5A", k: 0 },
+  split: { c: "#F5F5F0", k: 0, y: 0 },
   veil: { c: "#BFEA5A", k: 0 },
   word: { on: 0, y: 0, s: 1 },
   frame: { inset: 0, top: 0, visible: true },
@@ -61,14 +72,19 @@ export function resetWorld() {
   world.gallery.on = 0; world.gallery.hall = false;
   Object.assign(world.cam, HOME);
   Object.assign(world.city, CITY);
-  Object.assign(world.set, { arch: 0, arms: 0, work: 0, gears: 0, arena: 0, dust: 0.8, turn: 0 });
+  Object.assign(world.set, { arch: 0, arms: 0, work: 0, gears: 0, arena: 0, dust: 0.8, turn: 0, ax: 0 });
   Object.assign(world.fx, { dof: 0, focus: 0, haze: 0, bloom: 1, shadow: 0 });
   world.bg.k = 0; world.veil.k = 0;
   for (const k of OBJECTS) Object.assign(world.obj[k], idle());
-  Object.assign(world.track, { on: 0, p: 0, x: 0, y: 0, s: 1, ride: false, launch: 0 });
+  Object.assign(world.system, { on: 0, p: 0, x: 0, y: 0, s: 1, spin: 0 });
+  Object.assign(world.people, { on: 0, y: 0 });
+  world.plot.on = 0; world.glyph = "tick"; world.split.k = 0;
   Object.assign(world.word, { on: 0, y: 0, s: 1 });
   Object.assign(world.frame, { inset: 0, top: 0, visible: false });
 }
+
+/** Clears whatever an earlier section put on the stage, so the caller owns the whole frame. */
+export function takeScene() { const home = world.home; resetWorld(); world.home = home; world.frame.visible = true; }
 
 /** What a driver gets each frame. `wide` is the visible world width (the visible height is always 10). */
 export type Info = { r: DOMRect; vh: number; vw: number; wide: number; narrow: boolean; t: number };

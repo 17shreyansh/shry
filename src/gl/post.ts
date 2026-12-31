@@ -7,20 +7,16 @@ void main(){ vec3 s=vec3(0.); for(int i=0;i<4;i++){ vec2 o=vec2(i==0||i==2?-1.:1
 const blurFrag = `precision highp float; varying vec2 vUv; uniform sampler2D t; uniform vec2 d;
 void main(){ vec3 s=texture2D(t,vUv).rgb*.227; s+=(texture2D(t,vUv+d*1.385).rgb+texture2D(t,vUv-d*1.385).rgb)*.316; s+=(texture2D(t,vUv+d*3.231).rgb+texture2D(t,vUv-d*3.231).rgb)*.0703; gl_FragColor=vec4(s,1.); }`;
 const finalFrag = `precision highp float; varying vec2 vUv;
-uniform sampler2D t,z,b1,b2,b3; uniform vec2 px; uniform float uBloom,uDash,uDof,uFocus,uCa,uGrain,uVig,uT,uHaze,uNear,uFar,uAsp; uniform vec3 uHazeC;
+uniform sampler2D t,z,b1,b2,b3; uniform vec2 px; uniform float uBloom,uDof,uFocus,uGrain,uVig,uT,uHaze,uNear,uFar,uAsp; uniform vec3 uHazeC;
 float hash(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
 float dist(vec2 u){ float d=texture2D(z,u).x; return d>.99999?1e4:(uNear*uFar)/(uFar-d*(uFar-uNear)); }
 float coc(float d){ return d>9e3?uDof*.6:clamp(abs(d-uFocus)/max(d,.2)-.10,0.,1.)*uDof; }
-vec3 pick(vec2 u){ if(uCa<.0001) return texture2D(t,u).rgb; vec2 o=(u-.5)*dot(u-.5,u-.5)*uCa; return vec3(texture2D(t,u+o).r,texture2D(t,u).g,texture2D(t,u-o).b); }
 void main(){
-  vec2 u=vUv; float n=hash(gl_FragCoord.xy+fract(uT)*61.), d=dist(u); vec3 c=pick(u);
+  vec2 u=vUv; float n=hash(gl_FragCoord.xy+fract(uT)*61.), d=dist(u); vec3 c=texture2D(t,u).rgb;
   if(uDof>.01){                                   // lens blur, golden-angle disc
     float me=coc(d), w=1.; float r=.5;
     for(int i=0;i<22;i++){ r+=1./r; float a=float(i)*2.39996+n*.9; vec2 o=vec2(cos(a),sin(a))*r*1.9; vec2 v=u+o*px; float q=coc(dist(v)), e=length(o)/15.; float k=smoothstep(e-.12,e+.12,min(q,1.)*(dist(v)>d+.4?max(me,.0)/max(q,.001):1.)); c+=texture2D(t,v).rgb*k; w+=k; }
     c/=w;
-  }
-  if(uDash>.004){                                 // speed: everything streaks away from the centre
-    vec2 v=(u-.5)*uDash; vec3 s=c; for(int i=1;i<9;i++) s+=texture2D(t,u-v*(float(i)+n-.5)/8.).rgb; c=mix(c,s/9.,smoothstep(.02,.2,length((u-.5)*vec2(uAsp,1.))));
   }
   if(uHaze>.001&&d<9e3) c=mix(c,uHazeC,uHaze*(1.-exp(-max(d-uFocus,0.)*.045)));
   vec3 g=texture2D(b1,u).rgb*.55+texture2D(b2,u).rgb*.75+texture2D(b3,u).rgb*.95; g*=uBloom;
@@ -30,9 +26,9 @@ void main(){
   gl_FragColor=vec4(c,1.);
 }`;
 
-export type Look = { bloom: number; dash: number; dof: number; focus: number; ca: number; grain: number; vig: number; haze: number; hazeC: THREE.Vector3; t: number };
+export type Look = { bloom: number; dof: number; focus: number; grain: number; vig: number; haze: number; hazeC: THREE.Vector3; t: number };
 
-/** The film lab: bloom, lens blur, speed blur, haze, fringing, grain and vignette in three small passes and one large one. */
+/** The film lab: bloom, lens blur, haze, grain and vignette in three small passes and one large one. */
 export class Post {
   private rt: THREE.WebGLRenderTarget;
   private b: [THREE.WebGLRenderTarget, THREE.WebGLRenderTarget][];
@@ -50,7 +46,7 @@ export class Post {
     const m = (fragmentShader: string, uniforms: Record<string, THREE.IUniform>) => new THREE.ShaderMaterial({ vertexShader: vert, fragmentShader, uniforms, depthTest: false, depthWrite: false, toneMapped: false });
     this.bright = m(brightFrag, { t: { value: this.rt.texture }, px: { value: new THREE.Vector2() } });
     this.blur = m(blurFrag, { t: { value: null }, d: { value: new THREE.Vector2() } });
-    this.final = m(finalFrag, { t: { value: this.rt.texture }, z: { value: this.rt.depthTexture }, b1: { value: this.b[0][0].texture }, b2: { value: this.b[1][0].texture }, b3: { value: this.b[2][0].texture }, px: { value: new THREE.Vector2() }, uBloom: { value: 0 }, uDash: { value: 0 }, uDof: { value: 0 }, uFocus: { value: 10 }, uCa: { value: 0 }, uGrain: { value: 0 }, uVig: { value: 0 }, uT: { value: 0 }, uHaze: { value: 0 }, uHazeC: { value: new THREE.Vector3() }, uNear: { value: 0.1 }, uFar: { value: 100 }, uAsp: { value: 1 } });
+    this.final = m(finalFrag, { t: { value: this.rt.texture }, z: { value: this.rt.depthTexture }, b1: { value: this.b[0][0].texture }, b2: { value: this.b[1][0].texture }, b3: { value: this.b[2][0].texture }, px: { value: new THREE.Vector2() }, uBloom: { value: 0 }, uDof: { value: 0 }, uFocus: { value: 10 }, uGrain: { value: 0 }, uVig: { value: 0 }, uT: { value: 0 }, uHaze: { value: 0 }, uHazeC: { value: new THREE.Vector3() }, uNear: { value: 0.1 }, uFar: { value: 100 }, uAsp: { value: 1 } });
     this.quad.frustumCulled = false; this.scene.add(this.quad);
   }
   setSize(w: number, h: number) {
@@ -70,7 +66,7 @@ export class Post {
         this.blur.uniforms.t.value = c.texture; this.blur.uniforms.d.value.set(0, 1.4 / a.height); this.pass(this.blur, a);
       });
     }
-    u.uBloom.value = k.bloom; u.uDash.value = k.dash; u.uDof.value = k.dof; u.uFocus.value = k.focus; u.uCa.value = k.ca; u.uGrain.value = k.grain; u.uVig.value = k.vig; u.uHaze.value = k.haze; u.uHazeC.value.copy(k.hazeC); u.uT.value = k.t; u.uNear.value = cam.near; u.uFar.value = cam.far;
+    u.uBloom.value = k.bloom; u.uDof.value = k.dof; u.uFocus.value = k.focus; u.uGrain.value = k.grain; u.uVig.value = k.vig; u.uHaze.value = k.haze; u.uHazeC.value.copy(k.hazeC); u.uT.value = k.t; u.uNear.value = cam.near; u.uFar.value = cam.far;
     this.pass(this.final, null); r.shadowMap.autoUpdate = shadows;
   }
   dispose() { this.rt.dispose(); this.b.flat().forEach((t) => t.dispose()); }

@@ -25,10 +25,10 @@ export function Nav() {
     let last = window.scrollY;
     const on = () => {
       const y = window.scrollY;
-      let l = false;
-      document.querySelectorAll("[data-ground=light]").forEach((e) => { const r = e.getBoundingClientRect(); if (r.top <= 36 && r.bottom > 36) l = true; });
+      let l = false, bar = false;
+      document.querySelectorAll<HTMLElement>("[data-ground=light],[data-ground=clear]").forEach((e) => { const r = e.getBoundingClientRect(); if (r.top <= 36 && r.bottom > 36) { l = true; bar = e.dataset.ground === "light" || !document.documentElement.classList.contains("gl"); } });
       const film = document.querySelector(".film")?.getBoundingClientRect(), card = document.documentElement.dataset.film === "light" && !!film && film.bottom > 36;
-      setLight(l || card); setSolid(l && !card);
+      setLight(l || card); setSolid(bar && !card);
       if (Math.abs(y - last) > 6) { setHidden(y > last && y > 160); last = y; }
     };
     on();

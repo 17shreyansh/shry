@@ -12,20 +12,23 @@ Before launch, edit `src/content/site.ts`:
 
 ## Design system
 
-Everything comes from the logo: obsidian `#08090B`, warm white `#F5F5F0`, one lime `#BFEA5A`, and Bricolage Grotesque. The logo's dot is the light source. It lifts drawings into real products, rolls down the marble run through the four steps, and lands back in the wordmark. No other hues, no hue-to-hue gradients, no full stop at the end of a headline.
+Everything comes from the logo: obsidian `#08090B`, warm white `#F5F5F0`, one lime `#BFEA5A`, and Bricolage Grotesque. The logo's dot is the light source. It lifts drawings into real products, runs through the core of the tower in the process scene, and lands back in the wordmark. No other hues, no hue-to-hue gradients, no full stop at the end of a headline.
 
-Dark sections look through to one fixed 3D stage; light sections are plain, fast HTML.
+Home page sections and dark sections look through to one fixed 3D stage; light sections elsewhere are plain, fast HTML. There is no motion blur, on purpose.
 
 - `src/gl/stage.ts`: the Three.js engine (one canvas for the whole site). It pauses when no dark section is on screen and lowers its resolution when frames run long.
 - `src/gl/world.ts`: what the stage should show. Sections call `drive(el, fn)` and write to `world` each frame; GSAP ScrollTrigger timelines supply the values.
 - `src/components/Film.tsx`: the home page film. One GSAP timeline, in units, moves the camera and the props; `CUES` says when each caption shows. Every scene has its own shot, ground and caption position on purpose, so keep them different when editing.
 - `src/gl/sets.ts`: the scenery (city, dust, hall arches, robot arms, gears, white arena), switched on per shot through `world.city` and `world.set`.
-- `src/gl/post.ts`: the film look (bloom on lime only, lens blur, speed blur, haze, grain). `world.fx` sets it per shot. Slow devices lose lens blur first, then shadows.
+- `src/gl/products.ts`: one stage per product, with its screenshots on a 3D laptop and phone in front of the world it works in.
+- `src/gl/system.ts`: the process scene. Hundreds of paper scraps become a plan, a tower and a running system.
+- `src/gl/place.ts`: the team portraits (`Crew.tsx`) and the model of the visitor's plan (`Planner.tsx`). `FaqStage.tsx` presses one sign per question into the pin board; keep its `signs` in the same order as `GENERAL_FAQ`.
+- `src/gl/post.ts`: the film look (bloom on lime only, lens blur, haze, grain). `world.fx` sets it per shot. Slow devices lose lens blur first, then shadows.
 - `src/gl/ui.ts`: the app inside the 3D phone, drawn in code as a finished screen, loose cards and a blueprint.
 - `assets3d/build.py`: models every object in Blender and writes the GLB. The site ships it compressed as `public/3d/shry.glb`:
 
       pip install bpy skia-pathops
-      python assets3d/build.py public/brand/shry-logo-dark.svg raw.glb
+      python assets3d/build.py public/brand/shry-logo-dark.svg BricolageGrotesque-ExtraBold.ttf raw.glb
       npx @gltf-transform/cli optimize raw.glb public/3d/shry.glb --compress meshopt --flatten false --join false --simplify false --instance false --palette false
 
   Then update the code in `MODELS` in `src/gl/stage.ts`, or returning visitors keep the old file.
