@@ -108,7 +108,7 @@ export class Sets {
     const d = this.dust.material.uniforms; this.dust.visible = s.dust > 0.01; d.uOn.value = s.dust; d.uT.value = t; d.uCam.value.copy(eye); d.uPx.value = h * 0.055;
     this.arches.visible = s.arch > 0; this.gears.visible = s.gears > 0; this.arena.visible = s.arena > 0; this.armRoot.visible = s.arms > 0;
     if (this.gears.visible) this.gears.children.forEach((g) => { g.rotation.z = (t * 0.22 + s.turn) * g.userData.w + g.userData.p; });
-    if (this.arena.visible) { this.arena.rotation.y = s.turn * 0.035 - 0.1; this.arena.position.x = s.ax; }
+    if (this.arena.visible) this.arena.rotation.y = s.turn * 0.035 - 0.1;
     if (this.armRoot.visible) {
       this.armRoot.position.y = (1 - smooth(s.arms)) * -9; this.armRoot.updateWorldMatrix(true, true);
       this.arms.forEach((a, i) => this.reach(a, s.work > 0.02 ? this.targets[i] : a.rest, 1 - Math.exp(-9 * dt)));

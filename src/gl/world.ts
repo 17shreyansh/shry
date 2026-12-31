@@ -15,7 +15,6 @@ export type World = {
   obj: Record<ObjectName, { on: number; x: number; y: number; s: number; p: number; pose: [number, number, number] | null }>;
   /** Scraps, plan, tower, running system: `p` goes 0 to 3. */
   system: { on: number; p: number; x: number; y: number; s: number; spin: number };
-  people: { on: number; f: number; y: number };
   /** The visitor's plan as a model. `items` are module names; raise `version` to rebuild. */
   plot: { on: number; x: number; y: number; s: number; items: string[]; version: number };
   /** What the pin board shows once it settles. "tick" is drawn, anything else is set in type. */
@@ -27,7 +26,7 @@ export type World = {
   /** The city: how tall it stands, how far it has travelled, its ground, the clear lane, and a shockwave (`rip` strength, `rad` radius). */
   city: { on: number; rise: number; z: number; base: number; lane: number; rip: number; rad: number; scale: number; cx: number; cz: number; lit: number; fog: number };
   /** Set pieces, 0 or 1 (arms slide in). `work` lets the arms follow the parts; `turn` drives gears and arena. */
-  set: { arch: number; arms: number; work: number; gears: number; arena: number; dust: number; turn: number; ax: number };
+  set: { arch: number; arms: number; work: number; gears: number; arena: number; dust: number; turn: number };
   /** Camera look: lens blur strength, focus distance (0 = whatever the camera looks at), haze, glow. */
   fx: { dof: number; focus: number; haze: number; bloom: number; shadow: number };
   /** Flat ground behind the scene, and a flat colour in front of it for cuts. */
@@ -51,13 +50,12 @@ export const world: World = {
   gallery: { on: 0, f: 0, hall: false, open: [0, 0, 0] },
   obj: { window: idle(), links: idle(), gyro: idle(), pins: idle() },
   system: { on: 0, p: 0, x: 0, y: 0, s: 1, spin: 0 },
-  people: { on: 0, f: 0, y: 0 },
   plot: { on: 0, x: 0, y: 0, s: 1, items: [], version: 0 },
   glyph: "tick",
   home: false,
   cam: { ...HOME },
   city: { ...CITY },
-  set: { arch: 0, arms: 0, work: 0, gears: 0, arena: 0, dust: 0, turn: 0, ax: 0 },
+  set: { arch: 0, arms: 0, work: 0, gears: 0, arena: 0, dust: 0, turn: 0 },
   fx: { dof: 0, focus: 0, haze: 0, bloom: 1, shadow: 0 },
   bg: { c: "#BFEA5A", k: 0 },
   split: { c: "#F5F5F0", k: 0, y: 0 },
@@ -72,12 +70,11 @@ export function resetWorld() {
   world.gallery.on = 0; world.gallery.hall = false;
   Object.assign(world.cam, HOME);
   Object.assign(world.city, CITY);
-  Object.assign(world.set, { arch: 0, arms: 0, work: 0, gears: 0, arena: 0, dust: 0.8, turn: 0, ax: 0 });
+  Object.assign(world.set, { arch: 0, arms: 0, work: 0, gears: 0, arena: 0, dust: 0.8, turn: 0 });
   Object.assign(world.fx, { dof: 0, focus: 0, haze: 0, bloom: 1, shadow: 0 });
   world.bg.k = 0; world.veil.k = 0;
   for (const k of OBJECTS) Object.assign(world.obj[k], idle());
   Object.assign(world.system, { on: 0, p: 0, x: 0, y: 0, s: 1, spin: 0 });
-  Object.assign(world.people, { on: 0, y: 0 });
   world.plot.on = 0; world.glyph = "tick"; world.split.k = 0;
   Object.assign(world.word, { on: 0, y: 0, s: 1 });
   Object.assign(world.frame, { inset: 0, top: 0, visible: false });

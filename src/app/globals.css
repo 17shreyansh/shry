@@ -90,6 +90,8 @@
 /* ---------- The stage ---------- */
 .stage { position: fixed; inset: 0; z-index: 0; width: 100vw; height: 100vh; height: 100lvh; display: none; background: radial-gradient(90% 32% at 50% 114%, #f7ffe0 0%, #bfea5a 24%, #3f5315 52%, transparent 100%), var(--void); }
 .gl .stage { display: block; }
+/* a hair under solid: some browsers blank the canvas when a fully opaque layer covers part of it */
+.gl .light { background: color-mix(in srgb, var(--paper) 99.6%, transparent); }
 main, footer { position: relative; z-index: 1; }
 
 .gl .scene { height: var(--len); }
@@ -193,7 +195,7 @@ dialog::backdrop { background: rgb(8 9 11 / 0.9); }
 html:has(dialog[open]) { overflow: hidden; }
 
 /* Grounds change from section to section */
-html:not(.gl) .on-lime { background: var(--lime); }
+html:not(.gl-ready) .on-lime { background: var(--lime); }
 .light.on-lime { background: var(--lime); }
 .on-lime { position: relative; color: var(--ink); }
 .on-lime .lead, .on-lime .text-mute { color: #34402a; }
@@ -250,11 +252,25 @@ html:not(.gl) .on-lime { background: var(--lime); }
 @keyframes ink-dot { to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .ink * { stroke-dashoffset: 0 !important; opacity: 1 !important; } }
 
+/* Team on the home page: one screen. Desktop is a 4 x 2 grid led by the heading; phones show the founder, then two rows of three. */
+.team-wrap { padding-block: 5rem; }
+.team { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem 0.75rem; }
+.team > :first-child, .team > :nth-child(2) { grid-column: 1 / -1; }
+.team img, .team .initials { width: 100%; aspect-ratio: 1; object-fit: cover; object-position: 50% 15%; filter: grayscale(1); background: #dcddd4; }
+.team > :nth-child(2) img { aspect-ratio: 2; object-position: 50% 34%; }
+.team .initials { display: grid; place-items: center; font: 600 clamp(1.8rem, 3vw, 2.6rem)/1 var(--font-bricolage); color: var(--mute); }
+.team figcaption { margin-top: 0.6rem; font-size: 0.88rem; line-height: 1.35; }
+@media (min-width: 768px) {
+  .team-wrap { padding-block: 4.75rem; }
+  .team { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.75rem 1.5rem; }
+  .team > :first-child, .team > :nth-child(2) { grid-column: auto; }
+  .team img, .team .initials, .team > :nth-child(2) img { aspect-ratio: auto; height: clamp(11rem, calc(50svh - 10rem), 24rem); object-position: 50% 18%; }
+  .team figcaption { font-size: 1rem; line-height: 1.4; }
+}
+
 /* Home sections that share the screen with the 3D stage */
 .gl .planner { display: grid; gap: 2rem 3rem; align-items: center; min-height: calc(100svh - 2 * var(--space) + 6rem); }
 .gl .plot { height: 58svh; }
-.gl .crew { position: absolute; left: var(--gutter); bottom: 14svh; width: min(44vw, 38rem); height: 21rem; }
-.gl .crew .cap { left: 0; right: 0; bottom: 0; }
 .gl .faq-stage { display: grid; gap: 2rem 4rem; }
 .gl .pins-slot { height: 40svh; }
 html:not(.gl) .plot, html:not(.gl) .pins-col { display: none; }
@@ -265,7 +281,42 @@ html:not(.gl) .plot, html:not(.gl) .pins-col { display: none; }
   .gl .pins-slot { position: sticky; top: 14svh; height: 72svh; }
 }
 @media (max-width: 1023px) { .gl .pins-col { order: -1; } }
-@media (max-width: 767px) { .gl .crew { width: auto; right: var(--gutter); bottom: 11svh; height: 17rem; } .gl .crew .t0 { font-size: 2.9rem; } }
+
+/* Opening loader, home page only. Shapes are placed in the logo's own 2582 x 768 box. */
+.loader { display: none; }
+.boot .loader, .loader.done { display: block; position: fixed; inset: 0; z-index: 70; overflow: hidden; }
+.loader.done { pointer-events: none; }
+.loader.done > :not(.boot-ring) { visibility: hidden; }
+html.boot { overflow: hidden; }
+.boot header .logo { visibility: hidden; }
+header nav, header .btn, header button { transition: opacity 0.6s 0.1s; }
+.boot header nav, .boot header .btn, .boot header button { opacity: 0; }
+.boot-bg { position: absolute; inset: 0; background: var(--void); --edge: var(--r, 0px); }
+.boot-bg.open {
+  background: radial-gradient(circle at var(--x) var(--y0), var(--lime) calc(var(--edge) + 3px), #5f7a22 calc(var(--edge) + 10px), #1a210d calc(var(--edge) + 70px), var(--void) calc(var(--edge) + 220px));
+  -webkit-mask: radial-gradient(circle at var(--x) var(--y0), transparent var(--edge), #000 calc(var(--edge) + 1px)); mask: radial-gradient(circle at var(--x) var(--y0), transparent var(--edge), #000 calc(var(--edge) + 1px));
+}
+.boot-mark { position: absolute; width: min(66vw, 46rem); aspect-ratio: 2582 / 768; left: calc(50% - min(33vw, 23rem)); top: calc(50% - min(9.8vw, 6.8rem)); transform-origin: 0 0; will-change: transform; }
+.boot-letter { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; transform-origin: 50% 93%; color: #f5f5f0; opacity: 0.1; transition: opacity 0.35s; }
+.boot-letter path { fill: currentColor; }
+.boot-letter.lit { opacity: 1; }
+.boot-x { position: absolute; width: 9.683%; aspect-ratio: 1; left: 6.894%; top: -27.34%; will-change: transform; }
+.boot-in, .boot-y, .boot-ball { width: 100%; height: 100%; will-change: transform; }
+/* one animation per element, so all of them keep running while the page is busy loading */
+.boot-in { animation: boot-drop 0.62s 0.1s cubic-bezier(0.55, 0, 0.9, 0.5) backwards; }
+.boot-y { animation: boot-bounce 460ms 0.72s infinite; }
+.boot-ball { position: relative; border-radius: 50%; background: var(--lime); transform-origin: 50% 100%; animation: boot-squash 460ms 0.72s infinite; }
+.boot-ball::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 34% 28%, rgb(255 255 255 / 0.6), transparent 34%), radial-gradient(circle at 40% 34%, transparent 46%, rgb(35 54 4 / 0.6) 100%); transition: opacity 0.7s 0.5s; }
+.boot-ball.flat::after { opacity: 0; }
+.boot-pct { position: absolute; right: var(--gutter); bottom: 3.5svh; font: 700 clamp(2.6rem, 5vw, 4.2rem)/1 var(--font-bricolage); font-variant-numeric: tabular-nums; letter-spacing: -0.04em; color: #f5f5f0; transition: opacity 0.25s; }
+.boot-pct::after { content: "%"; font-size: 0.5em; margin-left: 0.08em; color: var(--lime); }
+.boot-pct.off { opacity: 0; }
+.boot-ring { position: absolute; width: 1.2rem; height: 1.2rem; margin: -0.6rem; border-radius: 50%; border: 2px solid var(--lime); opacity: 0; }
+.boot-ring.go { animation: boot-ring 0.62s ease-out; }
+@keyframes boot-drop { from { transform: translateY(-900%); } }
+@keyframes boot-bounce { 0%, 100% { transform: translateY(var(--y, 0%)); } 0% { animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); } 50% { transform: translateY(calc(var(--y, 0%) - 75%)); animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.3); } }
+@keyframes boot-squash { 0%, 100% { transform: scale(1.16, 0.82); } 18%, 84% { transform: scale(0.95, 1.05); } 50% { transform: none; } }
+@keyframes boot-ring { from { opacity: 1; transform: scale(0.5); } to { opacity: 0; transform: scale(4.5); } }
 
 /* Data tables become labelled blocks on phones */
 .on-lime .data { color: var(--ink); }
