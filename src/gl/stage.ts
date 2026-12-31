@@ -146,7 +146,7 @@ export class Stage {
   private async load() {
     // the home page's pictures are fetched and decoded off the main thread while the models load
     const home = !!document.querySelector(".film"), bitmaps = new Map<string, Promise<ImageBitmap>>();
-    const picture = (src: string) => { let p = bitmaps.get(src); if (!p) { p = fetch(src).then((q) => q.blob()).then((b) => createImageBitmap(b, { imageOrientation: "flipY", premultiplyAlpha: "none", colorSpaceConversion: "none" })); p.catch(() => {}); bitmaps.set(src, p); } return p; };
+    const picture = (src: string) => { let p = bitmaps.get(src); if (!p) { p = fetch(src).then((q) => q.blob()).then((b) => createImageBitmap(b, { imageOrientation: "flipY", premultiplyAlpha: "none", colorSpaceConversion: "none", ...(src.includes("mobile") ? {} : { resizeWidth: 1120, resizeHeight: 700, resizeQuality: "high" as const }) })); p.catch(() => {}); bitmaps.set(src, p); } return p; };
     if (home) PROJECTS.slice(0, 3).forEach((p) => [p.image!, p.mobile!, ...(p.gallery ?? []).map((g) => g.src).filter((g) => g !== p.image).slice(0, 2)].forEach(picture));
     const css = getComputedStyle(document.documentElement);
     const text = css.getPropertyValue("--font-geist").trim() || "sans-serif", display = css.getPropertyValue("--font-bricolage").trim() || text;
@@ -314,7 +314,10 @@ export class Stage {
     this.onProgress(0.8);
     await this.warm(); if (this.dead) return;
     this.calibrate();
-    this.ready = true; this.onReady();
+    // a real frame is on screen before anyone is told, or the last test frame would show
+    this.ready = true; this.settle = 0; this.tick();
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    if (!this.dead) this.onReady();
   }
 
   private resize = () => {
@@ -360,17 +363,26 @@ export class Stage {
     this.scene.traverse((o) => { o.visible = true; all.push({ o, c: o.frustumCulled }); });
     await this.renderer.compileAsync(this.scene, this.cam).catch(() => {});
     if (this.dead) return;
-    this.scene.traverse((o) => { o.visible = true; o.frustumCulled = false; });
+    // one group per frame: a single huge submission can stall or even reset a small graphics chip
+    const groups = [...this.scene.children.filter((o) => !(o as THREE.Light).isLight), ...this.products!.root.children, ...this.sets!.root.children];
+    all.forEach(({ o }) => { o.frustumCulled = false; });
     this.post.setSize(64, 36); this.renderer.shadowMap.autoUpdate = true;
-    this.post.render(this.scene, this.cam, { bloom: 1, dof: 1, focus: 10, grain: 0, vig: 0, haze: 1, hazeC: this.hazeC, t: 0 });
+    for (const [i, g] of groups.entries()) {
+      groups.forEach((o) => { o.visible = o === g || (g.parent !== this.scene && o === g.parent); });
+      if (g === this.products!.root || g === this.sets!.root) continue; // their children follow one by one
+      this.post.render(this.scene, this.cam, { bloom: 1, dof: 1, focus: 10, grain: 0, vig: 0, haze: 1, hazeC: this.hazeC, t: 0 });
+      this.onProgress(0.8 + 0.18 * (i / groups.length));
+      await new Promise((r) => setTimeout(r, 0)); if (this.dead) return;
+    }
+    groups.forEach((o) => { o.visible = true; });
     all.forEach(({ o, c }) => { o.frustumCulled = c; }); this.size();
   }
 
-  /** Times a heavy scene at each quality level and keeps the best one this device can hold. `?q=0` to `?q=3` fixes it for testing. */
+  /** Times a heavy scene at each quality level and keeps the best one that is quick enough, or the last one that still helped. `?q=0` to `?q=3` fixes it for testing. */
   private calibrate() {
     const ask = /[?&]q=([0-3])/.exec(window.location.search);
     if (ask) { this.fixed = true; this.setLevel(Number(ask[1])); return; }
-    const gl = this.renderer.getContext(), px = new Uint8Array(4), home = world.home;
+    const gl = this.renderer.getContext(), px = new Uint8Array(4), home = world.home; let last = 0;
     for (let n = 0; n < LEVELS.length; n++) {
       if (n) this.setLevel(n);
       const ms: number[] = [];
@@ -380,7 +392,9 @@ export class Stage {
         Object.assign(world.cam, { x: 3, y: 1.2, z: 5.5, ty: 0.1, tz: -9, fov: 46, sx: -0.4 });
         const t0 = performance.now(); this.paint(0.016); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); const d = performance.now() - t0; if (i > 1) ms.push(d); else if (i && d > 70) { this.setLevel(LEVELS.length - 1); n = LEVELS.length; ms.push(0, 0); break; }
       }
-      ms.sort((a, b) => a - b); if (ms[1] < 9) break;
+      ms.sort((a, b) => a - b); if (n >= LEVELS.length) break;
+      if (last && ms[1] > last * 0.88) { this.setLevel(n - 1); break; }
+      last = ms[1]; if (last < 9) break;
     }
     resetWorld(); world.home = home;
   }

@@ -32,7 +32,7 @@ Home page sections and dark sections look through to one fixed 3D stage; light s
       npx @gltf-transform/cli optimize raw.glb public/3d/shry.glb --compress meshopt --flatten false --join false --simplify false --instance false --palette false
 
   Then update the code in `src/gl/model.ts`, or returning visitors keep the old file.
-- `src/components/Loader.tsx`: the opening of the home page. The letters fill up on a lime page as the 3D stage loads (`src/lib/boot.ts`), then the lime shrinks into the logo's dot, which flies to the header logo. It is skipped on inner pages, on links to a section and in the still version, and never waits more than about 8 seconds. Start anything that should play on arrival with `whenOpen`.
+- `src/components/Loader.tsx`: the opening of the home page. The letters fill up on a lime page as the 3D stage loads (`src/lib/boot.ts`), then the lime shrinks into the logo's dot, which flies to the header logo. It is skipped on inner pages, on links to a section and in the still version, and never waits more than about 8 seconds. Start scenery with `lift.when` and text with `clear.when`.
 - `src/components/Logo.tsx`: the wordmark from `public/brand`, used in the nav and the still footer. The 3D wordmark is extruded from the same file.
 - `html.gl` is set before first paint when WebGL2 is available and motion is allowed. Without it, every section has a still version (`.still`).
 - Type: Bricolage Grotesque (`t0` to `t4`) and Geist, self-hosted in `src/fonts`.

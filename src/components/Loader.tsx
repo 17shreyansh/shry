@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { DOT, LETTERS } from "@/components/Logo";
-import { boot, open } from "@/lib/boot";
+import { boot, clear, finishBoot, lift } from "@/lib/boot";
 
 /** Shortest and longest time on screen before the page opens. */
 const LEAST = 900, MOST = 8000;
@@ -20,7 +20,7 @@ export function Loader() {
 
   React.useEffect(() => {
     const html = document.documentElement, el = root.current;
-    if (!el || !html.classList.contains("boot")) { open(); setGone(true); return; }
+    if (!el || !html.classList.contains("boot")) { finishBoot(); setGone(true); return; }
     let dead = false, frame = 0;
     const $ = <T extends HTMLElement>(s: string) => el.querySelector<T>(s)!;
     const bg = $(".boot-bg"), white = $(".boot-white"), fly = $(".boot-fly"), ball = $(".boot-ball"), fill = $(".boot-fill"), pct = $(".boot-pct");
@@ -34,7 +34,7 @@ export function Loader() {
     };
     count();
 
-    const finish = (after = 0) => { html.classList.remove("boot"); el.classList.add("done"); open(); setTimeout(() => { if (!dead) setGone(true); }, after); };
+    const finish = (after = 0) => { html.classList.remove("boot"); el.classList.add("done"); finishBoot(); setTimeout(() => { if (!dead) setGone(true); }, after); };
     const run = async () => {
       while (!dead && (boot.p < 1 || performance.now() - t0 < LEAST) && performance.now() - t0 < MOST) await sleep(40);
       full = true; await sleep(480); if (dead) return;
@@ -44,7 +44,7 @@ export function Loader() {
       const ex = to.left + (DOT[0] / 2582) * to.width, ey = to.top + (DOT[1] / 768) * to.height, reach = Math.hypot(Math.max(cx, innerWidth - cx), Math.max(cy, innerHeight - cy)) + 20;
 
       // 1. the page becomes the ball
-      pct.classList.add("off"); open();
+      pct.classList.add("off"); $(".boot-pulse").classList.add("off"); lift.now();
       const c = `at ${cx}px ${cy}px`;
       const shrink = bg.animate([{ clipPath: `circle(${reach}px ${c})` }, { clipPath: `circle(${r}px ${c})` }], { duration: 950, easing: "cubic-bezier(.62,0,.16,1)", fill: "forwards" });
       await shrink.finished.catch(() => {}); if (dead) return;
@@ -54,6 +54,7 @@ export function Loader() {
 
       // 2. the letters go to the header, the ball follows on its own arc and lands last
       white.animate([{ transform: "none" }, { transform: `translate(${to.left - from.left}px,${to.top - from.top}px) scale(${k})` }], { duration: 800, easing: "cubic-bezier(.65,0,.2,1)", fill: "forwards" });
+      setTimeout(() => clear.now(), 430);
       const px = cx + (ex - cx) * 0.45, py = Math.min(innerHeight * 0.92, cy + innerHeight * 0.34);
       const path = Array.from({ length: 41 }, (_, i) => {
         const u = smooth(i / 40), v = 1 - u, bx = v * v * cx + 2 * v * u * px + u * u * ex, by = v * v * cy + 2 * v * u * py + u * u * ey, s = 1 + (k - 1) * Math.pow(u, 1.2);
@@ -65,7 +66,7 @@ export function Loader() {
       finish(650);
     };
     run();
-    return () => { dead = true; cancelAnimationFrame(frame); html.classList.remove("boot"); open(); };
+    return () => { dead = true; cancelAnimationFrame(frame); html.classList.remove("boot"); finishBoot(); };
   }, []);
 
   if (gone) return null;
