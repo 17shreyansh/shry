@@ -2,6 +2,8 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { drive, takeScene, world } from "@/gl/world";
+import { has3D } from "@/lib/gsap";
 import { localBlueprint, type Blueprint } from "@/lib/blueprint";
 import { Sketch } from "@/components/Sketch";
 
@@ -16,6 +18,22 @@ export function Planner() {
   const [idea, setIdea] = React.useState("");
   const [plan, setPlan] = React.useState<{ idea: string; b: Blueprint } | null>(() => ({ idea: EXAMPLES[0], b: localBlueprint(EXAMPLES[0]) }));
   const [error, setError] = React.useState("");
+  const slot = React.useRef<HTMLDivElement>(null);
+
+  // the plan is also a model on the 3D stage: one building per module
+  React.useEffect(() => { if (plan) { world.plot.items = plan.b.modules.map((m) => m.name); world.plot.version++; } }, [plan]);
+  React.useLayoutEffect(() => {
+    const el = slot.current, sec = el?.closest<HTMLElement>("[data-ground]");
+    if (!el || !sec || !has3D()) return;
+    return drive(sec, ({ r, vh, vw, wide, narrow }) => {
+      if (r.top > vh * 0.995 || r.bottom <= 0) return;
+      takeScene();
+      const b = el.getBoundingClientRect(), k = Math.min(1, (b.width / vw) * wide / (narrow ? 9.4 : 10.6));
+      Object.assign(world.bg, { c: "#BFEA5A", k: 1 }); Object.assign(world.split, { c: "#F5F5F0", k: r.bottom < vh ? 1 : 0, y: 1 - r.bottom / vh });
+      Object.assign(world.plot, { on: Math.min(1, Math.max(0, (vh * 0.92 - b.top) / (vh * 0.5))), x: ((b.left + b.width / 2) / vw - 0.5) * wide, y: (0.5 - (b.top + b.height / 2) / vh) * 10 - 1.1 * k, s: k });
+      Object.assign(world.fx, { shadow: 1, haze: 0 });
+    });
+  }, []);
 
   const run = (text: string) => {
     const q = text.trim();
@@ -30,6 +48,10 @@ export function Planner() {
 
   return (
     <div>
+      <div className="planner">
+      <div>
+      <h2 id="planner-h" className="t1">Describe your idea, watch it get built</h2>
+      <p className="lead mb-8 mt-5">Every building is a part of your software. Type a sentence and we lay out the modules, phases and weeks, the way our team would start.</p>
       <form onSubmit={(e) => { e.preventDefault(); run(idea); }}>
         <label htmlFor="idea" className="sr-only">What do you want to build?</label>
         <div className="rounded-[clamp(18px,2vw,28px)] bg-card p-3 ring-1 ring-[#b3b5a9] transition-shadow focus-within:shadow-[0_0_0_5px_#BFEA5A] focus-within:ring-ink md:p-4">
@@ -47,13 +69,16 @@ export function Planner() {
       <div className="mt-5 flex flex-wrap gap-2">
         {EXAMPLES.map((x) => <button key={x} type="button" className="chip" onClick={() => { setIdea(x); run(x); }}>{x}</button>)}
       </div>
+      </div>
+      <div ref={slot} className="plot" aria-hidden />
+      </div>
 
       <div aria-live="polite">
         {b && (
-          <div className="mt-14">
-            <div className="sheet grid gap-x-10 gap-y-8 p-5 md:p-10 lg:grid-cols-12">
-              <div className="lg:col-span-7"><Sketch key={plan.idea} b={b} /></div>
-              <div className="flex flex-col justify-between gap-8 lg:col-span-5">
+          <div className="mt-10">
+            <div className="sheet grid gap-x-10 gap-y-8 p-6 md:p-10 lg:grid-cols-12">
+              <div className="still lg:col-span-7"><Sketch key={plan.idea} b={b} /></div>
+              <div className="flex flex-col justify-between gap-8 lg:col-span-5 [.gl_&]:grid [.gl_&]:lg:col-span-12 [.gl_&]:lg:grid-cols-2 [.gl_&]:lg:items-center">
                 <div><h3 className="t2 !text-[clamp(1.9rem,3.2vw,3.2rem)]">{b.title}</h3><p className="lead mt-3">About {total} weeks from first call to launch</p></div>
                 <ol className="space-y-2.5">
                   {b.phases.map((p, i) => {

@@ -6,7 +6,7 @@ float curveAt(float x){ return uWave.x + uWave.y*exp(-pow((x-uWave.z)/uWave.w,2.
 /** Full-screen background: void above the horizon, light on it, blueprint paper below it. Writes sRGB directly. */
 export const waveVert = `varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,1.,1.); }`;
 export const waveFrag = /* glsl */ `
-precision highp float; varying vec2 vUv; uniform float uGlow,uPlan,uBgK; uniform vec2 uPtr; uniform vec3 uBg;
+precision highp float; varying vec2 vUv; uniform float uGlow,uPlan,uBgK; uniform vec2 uPtr; uniform vec3 uBg,uSp; uniform vec2 uSpl;
 ${CURVE}
 float hash(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
 void main(){
@@ -39,6 +39,7 @@ void main(){
   col+=spill*uGlow*(1.-under);
   col=mix(col,mix(below,b*uGlow+below*(1.-uGlow),fade*uGlow),under);
   vec2 vc=(vUv-.5)*vec2(min(asp,1.4),1.); col=mix(col,uBg*(1.02-.16*dot(vc,vc)),uBgK);
+  col=mix(col,uSp*(1.02-.16*dot(vc,vc)),uSpl.x*step(vUv.y,uSpl.y));
   col+=(hash(gl_FragCoord.xy+fract(uT))-.5)/170.;  // dither, stops banding
   gl_FragColor=vec4(col,1.);
 }`;
