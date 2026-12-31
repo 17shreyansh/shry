@@ -4,7 +4,7 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { gsap } from "@/lib/gsap";
 import { PROJECTS } from "@/content/site";
 import { DIST, OBJECTS, clamp, curve, drivers, input, lean, mix, resetWorld, smooth, world, type ObjectName } from "./world";
-import { People, Plot } from "./place";
+import { Plot } from "./place";
 import { Products, type Kit } from "./products";
 import { System } from "./system";
 import { Post } from "./post";
@@ -59,7 +59,7 @@ export class Stage {
   private objs = {} as Record<ObjectName, THREE.Group>;
   private anim: ((t: number, dt: number) => void)[] = [];
   private word = new THREE.Group();
-  private products?: Products; private system?: System; private people?: People; private plot?: Plot; private photos: (() => void)[] = [];
+  private products?: Products; private system?: System; private plot?: Plot; private photos: (() => void)[] = [];
   private post: Post; private sets?: Sets; private key!: THREE.DirectionalLight; private hazeC = new THREE.Vector3(); private small = false; private tier = 2;
   private spin = { x: 0, y: 0, vx: 0, vy: 0 };
   private focus = [0, 0, 0, 0];
@@ -268,11 +268,11 @@ export class Stage {
       });
     }
 
-    /* ---- the product stages, the process, the people and the planner's model ---- */
+    /* ---- the product stages, the process and the planner's model ---- */
     const photo = (src: string) => { const m = new THREE.MeshBasicMaterial({ color: "#111312", toneMapped: false }); this.photos.push(() => new THREE.TextureLoader().load(src, (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; m.map = t; m.color.set("#e9e9e4"); m.needsUpdate = true; this.renderer.initTexture(t); })); return m; };
     const kit: Kit = { part, baked, flat, plate, photo, small: this.small };
-    this.products = new Products(kit); this.system = new System(flat, this.small, display, text); this.people = new People(kit, display, this.photos); this.plot = new Plot(kit, text);
-    this.scene.add(this.products.root, this.system.root, this.people.root, this.plot.root);
+    this.products = new Products(kit); this.system = new System(flat, this.small, display, text); this.plot = new Plot(kit, text);
+    this.scene.add(this.products.root, this.system.root, this.plot.root);
 
     /* ---- closing wordmark ---- */
     // letters and dot sit exactly where the logo file puts them
@@ -406,7 +406,7 @@ export class Stage {
       const b = clamp(k2 * 1.8 - 0.8), bounce = Math.abs(Math.cos(b * Math.PI * 2.5)) * (1 - b) ** 1.6; d.position.y = this.word.userData.y + bounce * 5; d.visible = b > 0;
     }
     if (w.home && this.photos.length) { this.photos.forEach((f) => f()); this.photos.length = 0; }
-    this.products?.update(t, P.x); this.system?.update(t); this.people?.update(t, dt, P.x, this.cam, this.vw, this.vh); this.plot?.update(t, dt, sp.y, P.x);
+    this.products?.update(t, P.x); this.system?.update(t); this.plot?.update(t, dt, sp.y, P.x);
     this.sets?.update(t, dt, this.eye, this.u.uRes.value.y);
     this.finish();
   };
@@ -424,7 +424,7 @@ export class Stage {
     const w = world;
     const lit = 1 - w.bg.k, fx = w.fx, sh = fx.shadow > 0 && this.tier > 0 && !this.small;
     this.renderer.shadowMap.autoUpdate = sh; this.key.castShadow = !this.small && this.tier > 0;
-    const c = this.shadeAt.set(w.gallery.hall || w.people.on > 0 ? this.aim.x : 0, w.gallery.hall ? -1 : 0, w.gallery.hall ? this.aim.z : 0); this.key.target.position.copy(c); this.key.position.set(c.x + 5, c.y + 13, c.z + 10);
+    const c = this.shadeAt.set(w.gallery.hall ? this.aim.x : 0, w.gallery.hall ? -1 : 0, w.gallery.hall ? this.aim.z : 0); this.key.target.position.copy(c); this.key.position.set(c.x + 5, c.y + 13, c.z + 10);
     this.hazeC.set(...(w.bg.k > 0.5 ? [this.u.uBg.value.x, this.u.uBg.value.y, this.u.uBg.value.z] : [0.042, 0.052, 0.04]) as [number, number, number]);
     this.post.render(this.scene, this.cam, { bloom: fx.bloom * lit * (1 - w.veil.k) * 0.72, dof: this.tier > 1 ? fx.dof : 0, focus: fx.focus || this.eye.distanceTo(this.aim), grain: 0.026 * (0.5 + 0.5 * lit), vig: 0.34 * lit + 0.05, haze: fx.haze, hazeC: this.hazeC, t: this.t });
   }

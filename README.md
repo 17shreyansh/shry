@@ -22,7 +22,7 @@ Home page sections and dark sections look through to one fixed 3D stage; light s
 - `src/gl/sets.ts`: the scenery (city, dust, hall arches, robot arms, gears, white arena), switched on per shot through `world.city` and `world.set`.
 - `src/gl/products.ts`: one stage per product, with its screenshots on a 3D laptop and phone in front of the world it works in.
 - `src/gl/system.ts`: the process scene. Hundreds of paper scraps become a plan, a tower and a running system.
-- `src/gl/place.ts`: the team, all on one screen (`Crew.tsx`), and the model of the visitor's plan (`Planner.tsx`). `FaqStage.tsx` presses one sign per question into the pin board; keep its `signs` in the same order as `GENERAL_FAQ`.
+- `src/gl/place.ts`: the model of the visitor's plan (`Planner.tsx`). `FaqStage.tsx` presses one sign per question into the pin board; keep its `signs` in the same order as `GENERAL_FAQ`.
 - `src/gl/post.ts`: the film look (bloom on lime only, lens blur, haze, grain). `world.fx` sets it per shot. Slow devices lose lens blur first, then shadows.
 - `src/gl/ui.ts`: the app inside the 3D phone, drawn in code as a finished screen, loose cards and a blueprint.
 - `assets3d/build.py`: models every object in Blender and writes the GLB. The site ships it compressed as `public/3d/shry.glb`:

@@ -19,7 +19,6 @@ export function FaqStage({ items, signs }: { items: QA[]; signs: string[] }) {
     if (!el || !has3D()) return;
     return drive(el, ({ r, vh, vw, wide, narrow }) => {
       if (r.top > vh * 0.995 || r.bottom <= 0) return;
-      if (r.top > 0 && world.people.on > 0) return;
       takeScene();
       const b = slot.current!.getBoundingClientRect(), k = Math.min(narrow ? 0.62 : 1.16, ((b.width / vw) * wide) / 5.5), on = clamp((vh * 0.95 - b.top) / (vh * 0.6)) * clamp(b.bottom / (vh * 0.35));
       world.glyph = sign.current;
