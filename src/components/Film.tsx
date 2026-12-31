@@ -64,12 +64,12 @@ export function Film() {
     const intro = gsap.fromTo(s, { glow: 0 }, { glow: 1, duration: 2.2, ease: "power2.out", paused: true });
     // opening crane: the camera sinks to street level while the city grows and switches its lights on
     const crane = gsap.timeline({ paused: true }).to(cam, { y: 0.2, ty: 3.5, duration: 3.4, ease: "power3.out" }, 0.1).to(s, { rise: 1, clit: 1, duration: 3.2, ease: "power3.out" }, 0.25);
-    const rise = gsap.from(copy.current!.querySelectorAll("[data-in]"), { y: 34, opacity: 0, filter: "blur(10px)", duration: 1.3, ease: "power3.out", stagger: 0.09, clearProps: "all", paused: true });
-    const wait = whenOpen(() => { intro.play(); crane.play(); rise.delay(0.35).restart(true); });
+    const rise = gsap.from(copy.current!.querySelectorAll("[data-in]"), { y: 34, opacity: 0, duration: 1.1, ease: "power3.out", stagger: 0.09, clearProps: "all", paused: true });
+    const wait = whenOpen((booted) => { intro.play(); crane.play(); rise.delay(booted ? 1.25 : 0).restart(true); });
 
     const tl = gsap.timeline({
       defaults: { ease: "none" },
-      scrollTrigger: { trigger: el, start: "top top", end: "bottom bottom", scrub: 0.8 },
+      scrollTrigger: { trigger: el, start: "top top", end: "bottom bottom", scrub: window.matchMedia("(pointer: coarse)").matches ? 0.35 : true },
       onUpdate: () => {
         const T = tl.time();
         setCue(Object.keys(CUES).find((k) => T >= CUES[k][0] && T < CUES[k][1]) ?? "");

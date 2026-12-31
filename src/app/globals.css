@@ -291,31 +291,24 @@ html.boot { overflow: hidden; }
 .boot header .logo { visibility: hidden; }
 header nav, header .btn, header button { transition: opacity 0.6s 0.1s; }
 .boot header nav, .boot header .btn, .boot header button { opacity: 0; }
-.boot-bg { position: absolute; inset: 0; background: var(--void); --edge: var(--r, 0px); }
-.boot-bg.open {
-  background: radial-gradient(circle at var(--x) var(--y0), var(--lime) calc(var(--edge) + 3px), #5f7a22 calc(var(--edge) + 10px), #1a210d calc(var(--edge) + 70px), var(--void) calc(var(--edge) + 220px));
-  -webkit-mask: radial-gradient(circle at var(--x) var(--y0), transparent var(--edge), #000 calc(var(--edge) + 1px)); mask: radial-gradient(circle at var(--x) var(--y0), transparent var(--edge), #000 calc(var(--edge) + 1px));
-}
-.boot-mark { position: absolute; width: min(66vw, 46rem); aspect-ratio: 2582 / 768; left: calc(50% - min(33vw, 23rem)); top: calc(50% - min(9.8vw, 6.8rem)); transform-origin: 0 0; will-change: transform; }
-.boot-letter { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; transform-origin: 50% 93%; color: #f5f5f0; opacity: 0.1; transition: opacity 0.35s; }
-.boot-letter path { fill: currentColor; }
-.boot-letter.lit { opacity: 1; }
-.boot-x { position: absolute; width: 9.683%; aspect-ratio: 1; left: 6.894%; top: -27.34%; will-change: transform; }
-.boot-in, .boot-y, .boot-ball { width: 100%; height: 100%; will-change: transform; }
-/* one animation per element, so all of them keep running while the page is busy loading */
-.boot-in { animation: boot-drop 0.62s 0.1s cubic-bezier(0.55, 0, 0.9, 0.5) backwards; }
-.boot-y { animation: boot-bounce 460ms 0.72s infinite; }
-.boot-ball { position: relative; border-radius: 50%; background: var(--lime); transform-origin: 50% 100%; animation: boot-squash 460ms 0.72s infinite; }
-.boot-ball::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 34% 28%, rgb(255 255 255 / 0.6), transparent 34%), radial-gradient(circle at 40% 34%, transparent 46%, rgb(35 54 4 / 0.6) 100%); transition: opacity 0.7s 0.5s; }
-.boot-ball.flat::after { opacity: 0; }
-.boot-pct { position: absolute; right: var(--gutter); bottom: 3.5svh; font: 700 clamp(2.6rem, 5vw, 4.2rem)/1 var(--font-bricolage); font-variant-numeric: tabular-nums; letter-spacing: -0.04em; color: #f5f5f0; transition: opacity 0.25s; }
-.boot-pct::after { content: "%"; font-size: 0.5em; margin-left: 0.08em; color: var(--lime); }
+/* the lime page: it shrinks to the logo's dot, turning the letters from ink to white as it passes */
+.boot-bg { position: absolute; inset: 0; background: var(--lime); color: var(--ink); will-change: clip-path; }
+.boot-mark { position: absolute; width: min(66vw, 46rem); aspect-ratio: 2582 / 768; left: calc(50% - min(33vw, 23rem)); top: calc(50% - min(9.8vw, 6.8rem)); transform-origin: 0 0; }
+.boot-white { color: #f5f5f0; will-change: transform; }
+.boot-mark svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.boot-mark path { fill: currentColor; }
+.boot-dim { opacity: 0.16; }
+.boot-fill { position: absolute; inset: 0; clip-path: inset(-5% 100% -5% -5%); transition: clip-path 0.45s cubic-bezier(0.3, 0, 0.2, 1); }
+.boot-fly { will-change: transform; }
+.boot-ball { position: absolute; width: 9.683%; aspect-ratio: 1; left: 88.668%; top: 60.417%; border-radius: 50%; background: var(--lime); }
+.boot-pct { position: absolute; left: 0; right: 0; bottom: 5svh; text-align: center; font: 700 clamp(2.4rem, 4.5vw, 3.8rem)/1 var(--font-bricolage); font-variant-numeric: tabular-nums; letter-spacing: -0.04em; transition: opacity 0.2s; }
+.boot-pct::after { content: "%"; font-size: 0.5em; margin-left: 0.08em; }
 .boot-pct.off { opacity: 0; }
+/* a pulse that keeps moving while the page is busy */
+.boot-pulse { position: absolute; width: 9.683%; aspect-ratio: 1; left: 88.668%; top: 60.417%; border-radius: 50%; background: var(--ink); animation: boot-pulse 0.9s cubic-bezier(0.4, 0, 0.4, 1) infinite alternate; }
 .boot-ring { position: absolute; width: 1.2rem; height: 1.2rem; margin: -0.6rem; border-radius: 50%; border: 2px solid var(--lime); opacity: 0; }
 .boot-ring.go { animation: boot-ring 0.62s ease-out; }
-@keyframes boot-drop { from { transform: translateY(-900%); } }
-@keyframes boot-bounce { 0%, 100% { transform: translateY(var(--y, 0%)); } 0% { animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); } 50% { transform: translateY(calc(var(--y, 0%) - 75%)); animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.3); } }
-@keyframes boot-squash { 0%, 100% { transform: scale(1.16, 0.82); } 18%, 84% { transform: scale(0.95, 1.05); } 50% { transform: none; } }
+@keyframes boot-pulse { from { transform: scale(0.35); } to { transform: scale(0.85); } }
 @keyframes boot-ring { from { opacity: 1; transform: scale(0.5); } to { opacity: 0; transform: scale(4.5); } }
 
 /* Data tables become labelled blocks on phones */

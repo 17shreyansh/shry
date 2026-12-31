@@ -38,10 +38,10 @@ export class Post {
   private bright: THREE.ShaderMaterial; private blur: THREE.ShaderMaterial; private final: THREE.ShaderMaterial;
 
   constructor(private r: THREE.WebGLRenderer, samples: number) {
-    this.rt = new THREE.WebGLRenderTarget(4, 4, { samples, type: THREE.HalfFloatType, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) });
+    this.rt = new THREE.WebGLRenderTarget(4, 4, { samples, format: THREE.RGBFormat, type: THREE.UnsignedInt101111Type, depthTexture: new THREE.DepthTexture(4, 4, THREE.UnsignedIntType) });
     // tone-map and encode here exactly as on screen, so every pass works on the finished picture
     (this.rt as unknown as { isXRRenderTarget: boolean }).isXRRenderTarget = true; this.rt.texture.colorSpace = THREE.SRGBColorSpace;
-    const mk = () => new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false });
+    const mk = () => new THREE.WebGLRenderTarget(4, 4, { format: THREE.RGBFormat, type: THREE.UnsignedInt101111Type, depthBuffer: false });
     this.b = [[mk(), mk()], [mk(), mk()], [mk(), mk()]];
     const m = (fragmentShader: string, uniforms: Record<string, THREE.IUniform>) => new THREE.ShaderMaterial({ vertexShader: vert, fragmentShader, uniforms, depthTest: false, depthWrite: false, toneMapped: false });
     this.bright = m(brightFrag, { t: { value: this.rt.texture }, px: { value: new THREE.Vector2() } });
@@ -49,6 +49,7 @@ export class Post {
     this.final = m(finalFrag, { t: { value: this.rt.texture }, z: { value: this.rt.depthTexture }, b1: { value: this.b[0][0].texture }, b2: { value: this.b[1][0].texture }, b3: { value: this.b[2][0].texture }, px: { value: new THREE.Vector2() }, uBloom: { value: 0 }, uDof: { value: 0 }, uFocus: { value: 10 }, uGrain: { value: 0 }, uVig: { value: 0 }, uT: { value: 0 }, uHaze: { value: 0 }, uHazeC: { value: new THREE.Vector3() }, uNear: { value: 0.1 }, uFar: { value: 100 }, uAsp: { value: 1 } });
     this.quad.frustumCulled = false; this.scene.add(this.quad);
   }
+  setSamples(n: number) { if (this.rt.samples !== n) { this.rt.samples = n; this.rt.dispose(); } }
   setSize(w: number, h: number) {
     this.rt.setSize(w, h); this.bright.uniforms.px.value.set(1 / w, 1 / h); this.final.uniforms.px.value.set(1 / w, 1 / h); this.final.uniforms.uAsp.value = w / h;
     this.b.forEach((p, i) => p.forEach((t) => t.setSize(Math.max(2, w >> (i + 2)), Math.max(2, h >> (i + 2)))));

@@ -7,6 +7,9 @@ import { gsap, has3D, ScrollTrigger } from "@/lib/gsap";
 import { boot } from "@/lib/boot";
 import { input } from "@/gl/world";
 
+/** Asked for as soon as this file runs, not after the first render. */
+const engine = typeof document !== "undefined" && has3D() ? import("@/gl/stage") : null;
+
 /** Persistent canvas and smooth scroll. The 3D engine loads after first paint, so text never waits for it. */
 export function StageHost() {
   const canvas = React.useRef<HTMLCanvasElement>(null);
@@ -22,13 +25,13 @@ export function StageHost() {
     gsap.ticker.lagSmoothing(0);
 
     let stage: { dispose(): void } | null = null, gone = false;
-    const start = () => import("@/gl/stage").then(({ Stage }) => {
+    const start = () => (engine ?? import("@/gl/stage")).then(({ Stage }) => {
       if (gone || !canvas.current) return;
       boot.p = 0.2;
-      stage = new Stage(canvas.current, () => { boot.p = 1; document.documentElement.classList.add("gl-ready"); }, () => { boot.p = 1; document.documentElement.classList.remove("gl"); ScrollTrigger.refresh(); }, (f) => { boot.p = 0.2 + f * 0.5; });
+      stage = new Stage(canvas.current, () => { boot.p = 1; document.documentElement.classList.add("gl-ready"); }, () => { boot.p = 1; document.documentElement.classList.remove("gl"); ScrollTrigger.refresh(); }, (f) => { boot.p = 0.2 + f * 0.8; });
     }).catch(() => { boot.p = 1; document.documentElement.classList.remove("gl"); });
-    const id = requestAnimationFrame(() => window.setTimeout(start, 60));
-    return () => { gone = true; cancelAnimationFrame(id); gsap.ticker.remove(raf); l.destroy(); stage?.dispose(); };
+    start();
+    return () => { gone = true; gsap.ticker.remove(raf); l.destroy(); stage?.dispose(); };
   }, []);
 
   React.useEffect(() => {

@@ -13,7 +13,7 @@ export function Closing({ children }: { children: React.ReactNode }) {
     const el = root.current;
     if (!el || !has3D()) return;
     const s = { word: 0, y: 0, wy: -0.45, rip: 0, rad: 0 }, cam = { ...HOME, x: -4.4, y: 0.5, z: 2.1, tx: -2.9, ty: 0.15, fov: 44, roll: 0.16 };
-    const tl = gsap.timeline({ defaults: { ease: "none" }, onUpdate: () => setOn(tl.time() > 7.4), scrollTrigger: { trigger: el, start: "top top", end: "bottom bottom", scrub: 0.8 } });
+    const tl = gsap.timeline({ defaults: { ease: "none" }, onUpdate: () => setOn(tl.time() > 7.4), scrollTrigger: { trigger: el, start: "top top", end: "bottom bottom", scrub: window.matchMedia("(pointer: coarse)").matches ? 0.35 : true } });
     tl.to(cam, { x: 2.3, y: -0.35, z: 1.7, tx: 1.7, ty: -0.1, roll: -0.12, duration: 5.6, ease: "sine.inOut" }, 0)
       .to(cam, { x: 0, y: 0, z: HOME.z, tx: 0, ty: 0, fov: 30, roll: 0, duration: 3.4, ease: "power3.inOut" }, 4.8)
       .to(s, { y: -2.75, duration: 3, ease: "power3.inOut" }, 5.2).to(s, { word: 1, duration: 2.6 }, 6.6)
