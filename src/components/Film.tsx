@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { whenOpen } from "@/lib/boot";
+import { clear, lift } from "@/lib/boot";
 import { gsap, has3D } from "@/lib/gsap";
 import { clamp, curve, drive, HOME, input, mix, world } from "@/gl/world";
 import { PROJECTS } from "@/content/site";
@@ -64,12 +64,12 @@ export function Film() {
     const intro = gsap.fromTo(s, { glow: 0 }, { glow: 1, duration: 2.2, ease: "power2.out", paused: true });
     // opening crane: the camera sinks to street level while the city grows and switches its lights on
     const crane = gsap.timeline({ paused: true }).to(cam, { y: 0.2, ty: 3.5, duration: 3.4, ease: "power3.out" }, 0.1).to(s, { rise: 1, clit: 1, duration: 3.2, ease: "power3.out" }, 0.25);
-    const rise = gsap.from(copy.current!.querySelectorAll("[data-in]"), { y: 34, opacity: 0, filter: "blur(10px)", duration: 1.3, ease: "power3.out", stagger: 0.09, clearProps: "all", paused: true });
-    const wait = whenOpen(() => { intro.play(); crane.play(); rise.delay(0.35).restart(true); });
+    const rise = gsap.from(copy.current!.querySelectorAll("[data-in]"), { y: 34, opacity: 0, duration: 1.1, ease: "power3.out", stagger: 0.09, clearProps: "all", paused: true });
+    const waits = [lift.when(() => { intro.play(); crane.play(); }), clear.when(() => rise.play())];
 
     const tl = gsap.timeline({
       defaults: { ease: "none" },
-      scrollTrigger: { trigger: el, start: "top top", end: "bottom bottom", scrub: 0.8 },
+      scrollTrigger: { trigger: el, start: "top top", end: "bottom bottom", scrub: window.matchMedia("(pointer: coarse)").matches ? 0.35 : true },
       onUpdate: () => {
         const T = tl.time();
         setCue(Object.keys(CUES).find((k) => T >= CUES[k][0] && T < CUES[k][1]) ?? "");
@@ -239,7 +239,7 @@ export function Film() {
     const up = () => { down = false; };
     el.addEventListener("pointerdown", dn); window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up);
     return () => {
-      off(); wait(); crane.kill(); intro.kill(); rise.revert(); tl.scrollTrigger?.kill(); tl.kill(); delete document.documentElement.dataset.film;
+      off(); waits.forEach((f) => f()); crane.kill(); intro.kill(); rise.revert(); tl.scrollTrigger?.kill(); tl.kill(); delete document.documentElement.dataset.film;
       el.removeEventListener("pointerdown", dn); window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up);
     };
   }, []);
@@ -296,10 +296,10 @@ export function Film() {
           </article>
           <article className="cap at-r on-light fx-left" {...cap("s2")}>
             <h2 className="t1">{support.name}</h2><p className="lead mt-5">{support.line}</p>
-            <ul className="mt-6">{support.items.map((x) => <li key={x} className="border-t border-ink/15 py-2.5 max-md:hidden">{x}</li>)}</ul>
+            <ul className="mt-6">{support.items.map((x) => <li key={x} className="border-t border-ink/15 py-2.5 max-md:hidden portrait:hidden">{x}</li>)}</ul>
             <Link href={support.href} className="btn mt-5">{support.cta}</Link>
           </article>
-          <article className="cap at-bl fx-right" {...cap("s3")}><h2 className="t1">{ai.name}</h2><p className="lead mt-5">{ai.line}</p><Link href={ai.href} className="btn btn-line mt-7">{ai.cta}</Link></article>
+          <article className="cap at-bl fx-right" {...cap("s3")}><h2 className="t1 md:max-xl:!text-[3rem]">{ai.name}</h2><p className="lead mt-5 md:max-xl:landscape:!max-w-[17rem]">{ai.line}</p><Link href={ai.href} className="btn btn-line mt-7">{ai.cta}</Link></article>
 
           {STORY.map((p, k) => (
             <article key={p.step} className={`cap ${["at-l fx-zoom", "at-b fx-rise", "at-r fx-left", "at-b fx-zoom"][k]}`} {...cap(`p${k}`)}>

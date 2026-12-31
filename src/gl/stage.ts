@@ -4,6 +4,7 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { gsap } from "@/lib/gsap";
 import { PROJECTS } from "@/content/site";
 import { DIST, OBJECTS, clamp, curve, drivers, input, lean, mix, resetWorld, smooth, world, type ObjectName } from "./world";
+import { MODELS } from "./model";
 import { Plot } from "./place";
 import { Products, type Kit } from "./products";
 import { System } from "./system";
@@ -16,7 +17,6 @@ const LIME = new THREE.Color("#BFEA5A"), BONE = new THREE.Color("#F1F1EA"), GRAP
 const damp = (a: number, b: number, k: number, dt: number) => mix(a, b, 1 - Math.exp(-k * dt));
 
 /** Browsers keep the model file for a week. Change the code after ? whenever the file changes (first 8 characters of `sha1sum public/3d/shry.glb`). */
-const MODELS = "/3d/shry.glb?v=6f0bf2d2";
 
 /** Rounded rectangle with 0-1 UVs, or UVs cropped from the phone's UI canvas. */
 function plate(w: number, h: number, r: number, crop?: { x: number; y: number; w: number; h: number }) {
@@ -37,6 +37,12 @@ const loop = (w: number, h: number, r: number, z: number, cx = 0, cy = 0) => {
   pts.forEach((p, i) => { const q = pts[(i + 1) % pts.length]; out.push(p[0], p[1], z, q[0], q[1], z); });
   return out;
 };
+
+/** Picture quality, best first: resolution, edge smoothing, lens blur, shadow size (0 = none). Chosen by timing real frames behind the loader. */
+const LEVELS = [
+  { scale: 1, msaa: 4, dof: true, shadow: 2048 }, { scale: 0.85, msaa: 2, dof: true, shadow: 1024 },
+  { scale: 0.74, msaa: 2, dof: false, shadow: 1024 }, { scale: 0.62, msaa: 2, dof: false, shadow: 0 },
+];
 
 export class Stage {
   private renderer: THREE.WebGLRenderer;
@@ -59,14 +65,14 @@ export class Stage {
   private objs = {} as Record<ObjectName, THREE.Group>;
   private anim: ((t: number, dt: number) => void)[] = [];
   private word = new THREE.Group();
-  private products?: Products; private system?: System; private plot?: Plot; private photos: (() => void)[] = [];
-  private post: Post; private sets?: Sets; private key!: THREE.DirectionalLight; private hazeC = new THREE.Vector3(); private small = false; private tier = 2;
+  private products?: Products; private system?: System; private plot?: Plot; private photos: Promise<void>[] = [];
+  private post: Post; private sets?: Sets; private key!: THREE.DirectionalLight; private hazeC = new THREE.Vector3(); private small = false; private level = 0; private fixed = false; private panelLoads: (() => void)[] = [];
   private spin = { x: 0, y: 0, vx: 0, vy: 0 };
   private focus = [0, 0, 0, 0];
   private ptr = { x: 0, y: 0 };
   private wide = 10;
   private vw = 1; private vh = 1;
-  private cap: number; private dpr: number; private ms = 16; private settle = 0;
+  private cap: number; private ms = 8; private settle = 0; private before = 0; private info = { r: null as unknown as DOMRect, vh: 1, vw: 1, wide: 10, narrow: false, t: 0 };
   private shown = true; private last = 0; private t = 0; private ready = false;
   private dead = false;
 
@@ -75,9 +81,8 @@ export class Stage {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.05;
     this.cap = Math.min(window.devicePixelRatio || 1, window.innerWidth < 768 ? 1.5 : 1.35);
-    this.dpr = this.cap;
-    this.small = window.innerWidth < 900 || window.matchMedia("(pointer: coarse)").matches; this.tier = this.small ? 1 : 2;
-    this.post = new Post(this.renderer, this.small ? 2 : 4);
+    this.small = window.innerWidth < 900 || window.matchMedia("(pointer: coarse)").matches;
+    this.post = new Post(this.renderer, this.small ? 2 : LEVELS[0].msaa);
     this.renderer.shadowMap.enabled = !this.small; this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.cam.position.z = DIST;
 
@@ -97,6 +102,7 @@ export class Stage {
     this.scene.environment = this.studio();
     this.resize();
     window.addEventListener("resize", this.resize);
+    canvas.addEventListener("webglcontextlost", () => { if (!this.dead) { gsap.ticker.remove(this.tick); this.onFail(); } });
     window.addEventListener("pointermove", this.move, { passive: true });
     gsap.ticker.add(this.tick);
     this.load().catch((e) => { console.error("3D stage failed to load, showing the still version", e); if (!this.dead) this.onFail(); });
@@ -138,10 +144,14 @@ export class Stage {
   }
 
   private async load() {
+    // the home page's pictures are fetched and decoded off the main thread while the models load
+    const home = !!document.querySelector(".film"), bitmaps = new Map<string, Promise<ImageBitmap>>();
+    const picture = (src: string) => { let p = bitmaps.get(src); if (!p) { p = fetch(src).then((q) => q.blob()).then((b) => createImageBitmap(b, { imageOrientation: "flipY", premultiplyAlpha: "none", colorSpaceConversion: "none", ...(src.includes("mobile") ? {} : { resizeWidth: 1120, resizeHeight: 700, resizeQuality: "high" as const }) })); p.catch(() => {}); bitmaps.set(src, p); } return p; };
+    if (home) PROJECTS.slice(0, 3).forEach((p) => [p.image!, p.mobile!, ...(p.gallery ?? []).map((g) => g.src).filter((g) => g !== p.image).slice(0, 2)].forEach(picture));
     const css = getComputedStyle(document.documentElement);
     const text = css.getPropertyValue("--font-geist").trim() || "sans-serif", display = css.getPropertyValue("--font-bricolage").trim() || text;
     const [glb] = await Promise.all([
-      new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(MODELS, (e) => this.onProgress(Math.min(1, e.loaded / (e.total || 760000)))),
+      new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(MODELS, (e) => this.onProgress(0.55 * Math.min(1, e.loaded / (e.total || 760000)))),
       Promise.all([document.fonts.load(`650 40px ${display}`), document.fonts.load(`500 40px ${text}`), document.fonts.load(`600 40px ${text}`)]).catch(() => {}),
     ]);
     if (this.dead) return;
@@ -269,7 +279,8 @@ export class Stage {
     }
 
     /* ---- the product stages, the process and the planner's model ---- */
-    const photo = (src: string) => { const m = new THREE.MeshBasicMaterial({ color: "#111312", toneMapped: false }); this.photos.push(() => new THREE.TextureLoader().load(src, (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; m.map = t; m.color.set("#e9e9e4"); m.needsUpdate = true; this.renderer.initTexture(t); })); return m; };
+    const none = new THREE.DataTexture(new Uint8Array([17, 19, 18, 255]), 1, 1); none.colorSpace = THREE.SRGBColorSpace; none.needsUpdate = true;
+    const photo = (src: string) => { const m = new THREE.MeshBasicMaterial({ map: none, toneMapped: false }); if (home) this.photos.push(picture(src).then((b) => { const t = new THREE.Texture(b); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.needsUpdate = true; m.map = t; m.color.set("#e9e9e4"); if (!this.dead) this.renderer.initTexture(t); }).catch(() => {})); return m; };
     const kit: Kit = { part, baked, flat, plate, photo, small: this.small };
     this.products = new Products(kit); this.system = new System(flat, this.small, display, text); this.plot = new Plot(kit, text);
     this.scene.add(this.products.root, this.system.root, this.plot.root);
@@ -285,7 +296,7 @@ export class Stage {
       const mk = (src: string, w: number, h: number, r: number, bend: number) => {
         const m = new THREE.ShaderMaterial({ vertexShader: panelVert, fragmentShader: panelFrag, transparent: true, toneMapped: false,
           uniforms: { uMap: { value: null }, uSize: { value: new THREE.Vector2(w, h) }, uR: { value: r }, uOn: { value: 0 }, uLit: { value: 1 }, uSheen: { value: 0 }, uBend: { value: bend }, uV: { value: 0 }, uMir: { value: 0 } } });
-        loader.load(src, (t) => { t.colorSpace = THREE.NoColorSpace; t.anisotropy = 8; m.uniforms.uMap.value = t; this.renderer.initTexture(t); });
+        this.panelLoads.push(() => loader.load(src, (t) => { t.colorSpace = THREE.NoColorSpace; t.anisotropy = 8; m.uniforms.uMap.value = t; this.renderer.initTexture(t); }));
         return { m, mesh: new THREE.Mesh(new THREE.PlaneGeometry(w, h, 40, 8), m) };
       };
       const a = mk(p.image!, 8.6, 5.375, 0.22, 0.085), b = mk(p.mobile!.replace(".webp", "-sm.webp"), 1.75, 3.787, 0.24, 0.0001), g = new THREE.Group();
@@ -296,39 +307,112 @@ export class Stage {
     for (const g of [this.phone, this.word, ...Object.values(this.objs)]) g.traverse((o) => { if ((o as THREE.Mesh).isMesh) { o.castShadow = true; o.receiveShadow = true; } });
     this.plan.traverse((o) => { o.castShadow = false; });
 
-    // compile everything now, so nothing hitches mid-scroll
-    this.scene.traverse((o) => { o.visible = true; });
-    await this.renderer.compileAsync(this.scene, this.cam).catch(() => {});
+    // everything heavy happens now, behind the loader, so nothing hitches mid-scroll
+    this.onProgress(0.65);
+    await Promise.race([Promise.all(this.photos), new Promise((r) => setTimeout(r, 3000))]);
     if (this.dead) return;
-    this.ready = true; this.onReady();
+    this.onProgress(0.8);
+    await this.warm(); if (this.dead) return;
+    this.calibrate();
+    // a real frame is on screen before anyone is told, or the last test frame would show
+    this.ready = true; this.settle = 0; this.tick();
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    if (!this.dead) this.onReady();
   }
 
   private resize = () => {
-    this.vw = window.innerWidth; this.vh = this.canvas.clientHeight || window.innerHeight;
-    this.cam.aspect = this.vw / this.vh; this.wide = 10 * this.cam.aspect;
-    this.renderer.setPixelRatio(this.dpr); this.renderer.setSize(this.vw, this.vh, false);
-    this.renderer.getDrawingBufferSize(this.u.uRes.value); this.post.setSize(this.u.uRes.value.x, this.u.uRes.value.y);
+    const w = window.innerWidth, h = this.canvas.clientHeight || window.innerHeight;
+    // phones fire this whenever the address bar moves; the canvas itself has not changed
+    if (w === this.vw && h === this.vh) return;
+    this.vw = w; this.vh = h; this.cam.aspect = w / h; this.wide = 10 * this.cam.aspect; this.size();
   };
+  private size() {
+    this.renderer.setPixelRatio(this.cap * LEVELS[this.level].scale); this.renderer.setSize(this.vw, this.vh, false);
+    this.renderer.getDrawingBufferSize(this.u.uRes.value); this.post.setSize(this.u.uRes.value.x, this.u.uRes.value.y);
+  }
   private move = (e: PointerEvent) => { if (e.pointerType === "touch") return; input.x = (e.clientX / this.vw) * 2 - 1; input.y = 1 - (e.clientY / this.vh) * 2; };
 
-  /** Lowers the resolution when frames run long, and raises it again when there is room. */
+  /** Switches quality without touching any shader, so nothing has to be compiled again. */
+  private setLevel(n: number) {
+    this.level = n; const q = LEVELS[n], sh = this.key.shadow;
+    this.post.setSamples(this.small ? 2 : q.msaa); sh.intensity = q.shadow ? 1 : 0;
+    if (q.shadow && sh.mapSize.x !== q.shadow) { sh.mapSize.set(q.shadow, q.shadow); sh.map?.dispose(); sh.map = null; }
+    this.size();
+  }
+
+  /** Steps quality down when frames keep running long. It never steps back up, so the picture does not flicker between levels. */
   private govern(dt: number) {
-    if (dt > 0.2) return;
-    this.ms = mix(this.ms, dt * 1000, 0.06);
-    if (++this.settle < 50) return;
-    const next = this.ms > 21 ? Math.max(0.6, this.dpr * 0.82) : this.ms < 12 ? Math.min(this.cap, this.dpr * 1.12) : this.dpr;
-    if (this.ms > 24 && this.dpr <= 0.72 && this.tier > 0) { this.tier--; this.settle = 0; if (!this.tier) { this.renderer.shadowMap.enabled = false; this.key.castShadow = false; } }
-    if (next !== this.dpr) { this.dpr = next; this.settle = 0; this.resize(); }
+    if (this.fixed || dt > 0.12) return;
+    this.ms = mix(this.ms, dt * 1000, 0.05);
+    if (++this.settle < 120) return;
+    this.settle = 0;
+    // no faster than before the last step: the limit is elsewhere (a power saver, say), so stop trying
+    if (this.before && this.ms > this.before * 0.92) { this.fixed = true; this.setLevel(Math.max(0, this.level - 1)); return; }
+    this.before = 0;
+    if (this.ms > 19 && this.level < LEVELS.length - 1) { this.before = this.ms; this.setLevel(this.level + 1); }
+  }
+
+  /** Behind the loader: put every object through one frame, so textures, buffers and shaders are on the graphics card before anyone scrolls. */
+  private async warm() {
+    const w = world, home = w.home, all: { o: THREE.Object3D; c: boolean }[] = [];
+    for (const n of OBJECTS) Object.assign(w.obj[n], { on: 1, p: 1 });
+    Object.assign(w.gallery, { on: 1, hall: true, f: 1, open: [1, 1, 1] }); Object.assign(w.system, { on: 1, p: 1.4 }); w.plot.on = 1;
+    for (const a of this.anim) a(0, 0.016);
+    this.products!.update(0, 0); this.system!.update(0); this.plot!.update(0, 0.016, 0, 0); this.shoot(this.ptr); this.sets!.update(0, 0.016, this.eye, 720);
+    resetWorld(); w.home = home;
+    this.scene.traverse((o) => { o.visible = true; all.push({ o, c: o.frustumCulled }); });
+    await this.renderer.compileAsync(this.scene, this.cam).catch(() => {});
+    if (this.dead) return;
+    // one group per frame: a single huge submission can stall or even reset a small graphics chip
+    const groups = [...this.scene.children.filter((o) => !(o as THREE.Light).isLight), ...this.products!.root.children, ...this.sets!.root.children];
+    all.forEach(({ o }) => { o.frustumCulled = false; });
+    this.post.setSize(64, 36); this.renderer.shadowMap.autoUpdate = true;
+    for (const [i, g] of groups.entries()) {
+      groups.forEach((o) => { o.visible = o === g || (g.parent !== this.scene && o === g.parent); });
+      if (g === this.products!.root || g === this.sets!.root) continue; // their children follow one by one
+      this.post.render(this.scene, this.cam, { bloom: 1, dof: 1, focus: 10, grain: 0, vig: 0, haze: 1, hazeC: this.hazeC, t: 0 });
+      this.onProgress(0.8 + 0.18 * (i / groups.length));
+      await new Promise((r) => setTimeout(r, 0)); if (this.dead) return;
+    }
+    groups.forEach((o) => { o.visible = true; });
+    all.forEach(({ o, c }) => { o.frustumCulled = c; }); this.size();
+  }
+
+  /** Times a heavy scene at each quality level and keeps the best one that is quick enough, or the last one that still helped. `?q=0` to `?q=3` fixes it for testing. */
+  private calibrate() {
+    const ask = /[?&]q=([0-3])/.exec(window.location.search);
+    if (ask) { this.fixed = true; this.setLevel(Number(ask[1])); return; }
+    const gl = this.renderer.getContext(), px = new Uint8Array(4), home = world.home; let last = 0;
+    for (let n = 0; n < LEVELS.length; n++) {
+      if (n) this.setLevel(n);
+      const ms: number[] = [];
+      for (let i = 0; i < 6; i++) {
+        resetWorld(); world.home = home;
+        Object.assign(world.gallery, { on: 1, hall: true, f: 0, open: [1, 1, 1] }); Object.assign(world.set, { arch: 1, dust: 0.9 }); Object.assign(world.fx, { haze: 0.5, shadow: 1 });
+        Object.assign(world.cam, { x: 3, y: 1.2, z: 5.5, ty: 0.1, tz: -9, fov: 46, sx: -0.4 });
+        const t0 = performance.now(); this.paint(0.016); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); const d = performance.now() - t0; if (i > 1) ms.push(d); else if (i && d > 70) { this.setLevel(LEVELS.length - 1); n = LEVELS.length; ms.push(0, 0); break; }
+      }
+      ms.sort((a, b) => a - b); if (n >= LEVELS.length) break;
+      if (last && ms[1] > last * 0.88) { this.setLevel(n - 1); break; }
+      last = ms[1]; if (last < 9) break;
+    }
+    resetWorld(); world.home = home;
   }
 
   private tick = () => {
     const now = performance.now() / 1000, dt = Math.min(0.05, now - (this.last || now)), raw = now - (this.last || now); this.last = now;
     resetWorld();
-    const info = { r: null as unknown as DOMRect, vh: this.vh, vw: this.vw, wide: this.wide, narrow: this.vw < 768 || this.vw < this.vh, t: this.t };
+    const info = this.info; Object.assign(info, { vh: this.vh, vw: this.vw, wide: this.wide, narrow: this.vw < 768 || this.vw < this.vh, t: this.t });
     for (const d of drivers) { const r = d.el.getBoundingClientRect(); if (r.bottom > -this.vh * 0.2 && r.top < this.vh * 1.2) { info.r = r; world.frame.visible = true; d.fn(info); } }
     if (world.frame.visible !== this.shown) { this.shown = world.frame.visible; this.canvas.style.visibility = this.shown ? "visible" : "hidden"; }
-    if (!this.shown || document.hidden) return;
-    this.govern(raw);
+    if (world.gallery.on > 0 && !world.gallery.hall && this.panelLoads.length) this.panelLoads.splice(0).forEach((f) => f());
+    if (!this.ready || !this.shown || document.hidden) return;
+    this.govern(raw); this.paint(dt);
+  };
+
+  /** Draws one frame of whatever `world` describes. */
+  private paint(dt: number) {
+    const info = this.info;
     this.t += dt;
     const t = this.t, w = world, P = this.ptr;
     P.x = damp(P.x, input.x, 4, dt); P.y = damp(P.y, input.y, 4, dt);
@@ -347,8 +431,6 @@ export class Stage {
     this.veil.visible = w.veil.k > 0.002; this.veil.material.uniforms.uC.value.set(rgb(w.veil.c, 16), rgb(w.veil.c, 8), rgb(w.veil.c, 0), w.veil.k);
     this.floor.visible = w.gallery.hall && w.gallery.on > 0; this.u.uOn.value = w.gallery.on;
     this.scene.environmentIntensity = 1 - 0.25 * w.bg.k;
-    if (!this.ready) this.shoot(P);
-    if (!this.ready) { this.phone.visible = this.gallery.visible = this.word.visible = this.floor.visible = false; this.finish(); return; }
 
     // drag to spin
     const sp = this.spin; sp.vx = damp(sp.vx + input.spinX, 0, 2.2, dt); sp.vy = damp(sp.vy + input.spinY, 0, 2.2, dt); input.spinX = input.spinY = 0;
@@ -405,11 +487,10 @@ export class Stage {
       this.word.scale.setScalar(s); this.word.position.set(0, wd.y, 0); this.word.rotation.set(-0.05 - P.y * 0.16 * k2, P.x * 0.32 * k2, 0);
       const b = clamp(k2 * 1.8 - 0.8), bounce = Math.abs(Math.cos(b * Math.PI * 2.5)) * (1 - b) ** 1.6; d.position.y = this.word.userData.y + bounce * 5; d.visible = b > 0;
     }
-    if (w.home && this.photos.length) { this.photos.forEach((f) => f()); this.photos.length = 0; }
     this.products?.update(t, P.x); this.system?.update(t); this.plot?.update(t, dt, sp.y, P.x);
     this.sets?.update(t, dt, this.eye, this.u.uRes.value.y);
     this.finish();
-  };
+  }
 
   /** Points the camera at whatever the current scene asks for. */
   private shoot(P: { x: number; y: number }) {
@@ -422,11 +503,11 @@ export class Stage {
   /** Light, haze and lens for this frame. Focus follows what the camera looks at. */
   private finish() {
     const w = world;
-    const lit = 1 - w.bg.k, fx = w.fx, sh = fx.shadow > 0 && this.tier > 0 && !this.small;
-    this.renderer.shadowMap.autoUpdate = sh; this.key.castShadow = !this.small && this.tier > 0;
+    const lit = 1 - w.bg.k, fx = w.fx, sh = fx.shadow > 0 && LEVELS[this.level].shadow > 0 && !this.small;
+    this.renderer.shadowMap.autoUpdate = sh;
     const c = this.shadeAt.set(w.gallery.hall ? this.aim.x : 0, w.gallery.hall ? -1 : 0, w.gallery.hall ? this.aim.z : 0); this.key.target.position.copy(c); this.key.position.set(c.x + 5, c.y + 13, c.z + 10);
     this.hazeC.set(...(w.bg.k > 0.5 ? [this.u.uBg.value.x, this.u.uBg.value.y, this.u.uBg.value.z] : [0.042, 0.052, 0.04]) as [number, number, number]);
-    this.post.render(this.scene, this.cam, { bloom: fx.bloom * lit * (1 - w.veil.k) * 0.72, dof: this.tier > 1 ? fx.dof : 0, focus: fx.focus || this.eye.distanceTo(this.aim), grain: 0.026 * (0.5 + 0.5 * lit), vig: 0.34 * lit + 0.05, haze: fx.haze, hazeC: this.hazeC, t: this.t });
+    this.post.render(this.scene, this.cam, { bloom: fx.bloom * lit * (1 - w.veil.k) * 0.72, dof: LEVELS[this.level].dof && !this.small ? fx.dof : 0, focus: fx.focus || this.eye.distanceTo(this.aim), grain: 0.026 * (0.5 + 0.5 * lit), vig: 0.34 * lit + 0.05, haze: fx.haze, hazeC: this.hazeC, t: this.t });
   }
 
   dispose() {

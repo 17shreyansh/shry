@@ -3,13 +3,23 @@
  * `boot.p` is real loading progress, 0 to 1, written by StageHost.
  */
 export const boot = { p: 0 };
-const waiting = new Set<() => void>();
-let opened = false;
 
-/** Runs `fn` when the loader lifts, or right away when there is none. Returns a cancel function. */
-export function whenOpen(fn: () => void) {
-  if (opened || !document.documentElement.classList.contains("boot")) { fn(); return () => {}; }
-  waiting.add(fn);
-  return () => { waiting.delete(fn); };
+/** A moment other parts of the page can wait for. Without a loader it has already happened. */
+function moment() {
+  const waiting = new Set<() => void>();
+  let done = false;
+  return {
+    /** Runs `fn` when the moment comes, or right away. Returns a cancel function. */
+    when(fn: () => void) {
+      if (done || !document.documentElement.classList.contains("boot")) { fn(); return () => {}; }
+      waiting.add(fn);
+      return () => { waiting.delete(fn); };
+    },
+    now() { done = true; waiting.forEach((fn) => fn()); waiting.clear(); },
+  };
 }
-export function open() { opened = true; waiting.forEach((fn) => fn()); waiting.clear(); }
+/** The lime page starts to shrink: the scene behind it may move. */
+export const lift = moment();
+/** The big letters have left the middle of the screen: text may arrive. */
+export const clear = moment();
+export function finishBoot() { lift.now(); clear.now(); }

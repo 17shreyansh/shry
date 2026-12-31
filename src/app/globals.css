@@ -90,6 +90,9 @@
 /* ---------- The stage ---------- */
 .stage { position: fixed; inset: 0; z-index: 0; width: 100vw; height: 100vh; height: 100lvh; display: none; background: radial-gradient(90% 32% at 50% 114%, #f7ffe0 0%, #bfea5a 24%, #3f5315 52%, transparent 100%), var(--void); }
 .gl .stage { display: block; }
+/* unseen until it is ready: while loading it only holds test frames */
+.stage { transition: opacity 0.5s; }
+.gl:not(.gl-ready) .stage { opacity: 0; }
 /* a hair under solid: some browsers blank the canvas when a fully opaque layer covers part of it */
 .gl .light { background: color-mix(in srgb, var(--paper) 99.6%, transparent); }
 main, footer { position: relative; z-index: 1; }
@@ -118,13 +121,14 @@ html:not(.gl) .cap { max-width: 44rem; }
 .gl .dark .on-light .lead, .dark .on-light .soft { color: #2c2e29; }
 .gl .dark .on-light .btn { background: var(--ink); color: #f5f5f0; }
 .gl .dark .on-light .btn:hover { background: #fff; color: var(--ink); }
-@media (min-width: 768px) {
+/* side by side on landscape screens, stacked on phones and upright tablets (the stage frames its shots the same way) */
+@media (min-width: 768px) and (orientation: landscape) {
   .gl .at-l { left: var(--edge); top: 50%; translate: 0 -50%; width: min(36vw, 30rem); }
   .gl .at-r { right: calc(var(--edge) + 2.5rem); top: 50%; translate: 0 -50%; width: min(36vw, 32rem); }
   .gl .at-tl { left: var(--edge); top: 13svh; width: min(40vw, 34rem); }
   .gl .at-tr { right: calc(var(--edge) + 2.5rem); top: 13svh; width: min(34vw, 28rem); }
   .gl .at-bl { left: var(--edge); bottom: 10svh; width: min(38vw, 29rem); }
-  .gl .at-br { right: calc(var(--edge) + 2.5rem); bottom: 10svh; width: min(32vw, 24rem); }
+  .gl .at-br { right: calc(var(--edge) + 2.5rem); bottom: 10svh; width: min(26vw, 24rem); }
   .gl .at-b { left: var(--gutter); right: var(--gutter); bottom: 7svh; text-align: center; }
   .gl .at-frame { inset: 9svh var(--gutter) 7svh; text-align: center; display: flex; flex-direction: column; justify-content: space-between; }
   .gl .at-frame .foot { display: flex; align-items: center; justify-content: center; gap: 2rem; }
@@ -136,8 +140,8 @@ html:not(.gl) .cap { max-width: 44rem; }
   .shade[data-side="r"] { background: linear-gradient(-90deg, rgb(8 9 11 / 0.88) 14%, rgb(8 9 11 / 0.6) 34%, transparent 52%); }
   .shade[data-side="b"] { background: linear-gradient(0deg, rgb(8 9 11 / 0.92) 18%, rgb(8 9 11 / 0.55) 40%, transparent 56%); }
 }
-@media (max-width: 767px) {
-  .gl .caps .cap { inset: auto var(--gutter) 5svh; }
+@media (max-width: 767px), (orientation: portrait) {
+  .gl .caps .cap { inset: auto var(--gutter) 5svh; max-width: 38rem; }
   .gl .caps .cap .t0, .gl .caps .cap .t1 { font-size: 2.45rem; }
   .gl .caps .cap .lead { margin-top: 0.75rem; font-size: 1.02rem; }
   .gl .at-frame .foot .btn { margin-top: 1.25rem; }
@@ -156,7 +160,16 @@ html:not(.gl) .cap { max-width: 44rem; }
 .rail span { position: absolute; right: 1.6rem; top: 50%; translate: 0 -50%; font-size: 0.85rem; opacity: 0; transition: opacity 0.2s; }
 .rail:hover span, .rail button:focus-visible span { opacity: 1; }
 [data-film="light"] .rail { color: var(--ink); }
-@media (max-width: 767px) { .gl .rail { display: none; } }
+@media (max-width: 767px), (orientation: portrait) { .gl .rail { display: none; } }
+/* phones on their side: little height, so captions keep to the essentials */
+@media (max-height: 480px) and (orientation: landscape) {
+  .gl .caps .cap .t0, .gl .caps .cap .t1, .gl .caps .cap .t2 { font-size: 1.7rem; }
+  .gl .caps .cap .lead, .gl .caps .cap p { margin-top: 0.4rem; font-size: 0.9rem; line-height: 1.4; }
+  .gl .caps .cap ul, .gl .caps .cap .only-gl { display: none; }
+  .gl .caps .cap .btn { margin-top: 0.7rem; min-height: 2.5rem; padding-block: 0.4rem; }
+  .gl .caps .layer-row { padding-block: 0.3rem; }
+  .gl .film h1 { font-size: 2.1rem; }
+}
 
 .layer-row { display: grid; gap: 0.25rem; width: 100%; padding: 1.05rem 0; border-top: 1px solid rgb(255 255 255 / 0.16); text-align: left; transition: opacity 0.4s; }
 .gl .layer-row:not([data-on="true"]) { opacity: 0.42; }
@@ -291,31 +304,24 @@ html.boot { overflow: hidden; }
 .boot header .logo { visibility: hidden; }
 header nav, header .btn, header button { transition: opacity 0.6s 0.1s; }
 .boot header nav, .boot header .btn, .boot header button { opacity: 0; }
-.boot-bg { position: absolute; inset: 0; background: var(--void); --edge: var(--r, 0px); }
-.boot-bg.open {
-  background: radial-gradient(circle at var(--x) var(--y0), var(--lime) calc(var(--edge) + 3px), #5f7a22 calc(var(--edge) + 10px), #1a210d calc(var(--edge) + 70px), var(--void) calc(var(--edge) + 220px));
-  -webkit-mask: radial-gradient(circle at var(--x) var(--y0), transparent var(--edge), #000 calc(var(--edge) + 1px)); mask: radial-gradient(circle at var(--x) var(--y0), transparent var(--edge), #000 calc(var(--edge) + 1px));
-}
-.boot-mark { position: absolute; width: min(66vw, 46rem); aspect-ratio: 2582 / 768; left: calc(50% - min(33vw, 23rem)); top: calc(50% - min(9.8vw, 6.8rem)); transform-origin: 0 0; will-change: transform; }
-.boot-letter { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; transform-origin: 50% 93%; color: #f5f5f0; opacity: 0.1; transition: opacity 0.35s; }
-.boot-letter path { fill: currentColor; }
-.boot-letter.lit { opacity: 1; }
-.boot-x { position: absolute; width: 9.683%; aspect-ratio: 1; left: 6.894%; top: -27.34%; will-change: transform; }
-.boot-in, .boot-y, .boot-ball { width: 100%; height: 100%; will-change: transform; }
-/* one animation per element, so all of them keep running while the page is busy loading */
-.boot-in { animation: boot-drop 0.62s 0.1s cubic-bezier(0.55, 0, 0.9, 0.5) backwards; }
-.boot-y { animation: boot-bounce 460ms 0.72s infinite; }
-.boot-ball { position: relative; border-radius: 50%; background: var(--lime); transform-origin: 50% 100%; animation: boot-squash 460ms 0.72s infinite; }
-.boot-ball::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 34% 28%, rgb(255 255 255 / 0.6), transparent 34%), radial-gradient(circle at 40% 34%, transparent 46%, rgb(35 54 4 / 0.6) 100%); transition: opacity 0.7s 0.5s; }
-.boot-ball.flat::after { opacity: 0; }
-.boot-pct { position: absolute; right: var(--gutter); bottom: 3.5svh; font: 700 clamp(2.6rem, 5vw, 4.2rem)/1 var(--font-bricolage); font-variant-numeric: tabular-nums; letter-spacing: -0.04em; color: #f5f5f0; transition: opacity 0.25s; }
-.boot-pct::after { content: "%"; font-size: 0.5em; margin-left: 0.08em; color: var(--lime); }
-.boot-pct.off { opacity: 0; }
+/* the lime page: it shrinks to the logo's dot, turning the letters from ink to white as it passes */
+.boot-bg { position: absolute; inset: 0; background: var(--lime); color: var(--ink); will-change: clip-path; }
+.boot-mark { position: absolute; width: min(66vw, 46rem); aspect-ratio: 2582 / 768; left: calc(50% - min(33vw, 23rem)); top: calc(50% - min(9.8vw, 6.8rem)); transform-origin: 0 0; }
+.boot-white { color: #f5f5f0; will-change: transform; }
+.boot-mark svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.boot-mark path { fill: currentColor; }
+.boot-dim { opacity: 0.16; }
+.boot-fill { position: absolute; inset: 0; clip-path: inset(-5% 100% -5% -5%); transition: clip-path 0.45s cubic-bezier(0.3, 0, 0.2, 1); }
+.boot-fly { will-change: transform; }
+.boot-ball { position: absolute; width: 9.683%; aspect-ratio: 1; left: 88.668%; top: 60.417%; border-radius: 50%; background: var(--lime); }
+.boot-pct { position: absolute; left: 0; right: 0; bottom: 5svh; text-align: center; font: 700 clamp(2.4rem, 4.5vw, 3.8rem)/1 var(--font-bricolage); font-variant-numeric: tabular-nums; letter-spacing: -0.04em; transition: opacity 0.2s; }
+.boot-pct::after { content: "%"; font-size: 0.5em; margin-left: 0.08em; }
+.boot-pct.off, .boot-pulse.off { opacity: 0; }
+/* a pulse that keeps moving while the page is busy */
+.boot-pulse { position: absolute; width: 9.683%; aspect-ratio: 1; left: 88.668%; top: 60.417%; border-radius: 50%; background: var(--ink); transition: opacity 0.25s; animation: boot-pulse 0.9s cubic-bezier(0.4, 0, 0.4, 1) infinite alternate; }
 .boot-ring { position: absolute; width: 1.2rem; height: 1.2rem; margin: -0.6rem; border-radius: 50%; border: 2px solid var(--lime); opacity: 0; }
 .boot-ring.go { animation: boot-ring 0.62s ease-out; }
-@keyframes boot-drop { from { transform: translateY(-900%); } }
-@keyframes boot-bounce { 0%, 100% { transform: translateY(var(--y, 0%)); } 0% { animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); } 50% { transform: translateY(calc(var(--y, 0%) - 75%)); animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.3); } }
-@keyframes boot-squash { 0%, 100% { transform: scale(1.16, 0.82); } 18%, 84% { transform: scale(0.95, 1.05); } 50% { transform: none; } }
+@keyframes boot-pulse { from { transform: scale(0.35); } to { transform: scale(0.85); } }
 @keyframes boot-ring { from { opacity: 1; transform: scale(0.5); } to { opacity: 0; transform: scale(4.5); } }
 
 /* Data tables become labelled blocks on phones */

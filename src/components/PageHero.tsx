@@ -22,7 +22,7 @@ export function PageHero({ path, crumbs, lines, lead, exhibit, actions, compact 
     if (!el || !has3D()) return;
     const s = { in: 0, glow: 0 };
     const a = gsap.to(s, { in: 1, glow: 1, duration: 1.7, ease: "power3.out", delay: 0.1 });
-    const b = gsap.from(el.querySelectorAll("[data-in]"), { y: 30, opacity: 0, filter: "blur(10px)", duration: 1.1, ease: "power3.out", stagger: 0.07, clearProps: "all" });
+    const b = gsap.from(el.querySelectorAll("[data-in]"), { y: 30, opacity: 0, duration: 1.1, ease: "power3.out", stagger: 0.07, clearProps: "all" });
     const off = drive(el, ({ r, vh, wide, narrow }) => {
       const gone = clamp(-r.top / Math.max(1, r.height)), lift = gone * 3.4;
       Object.assign(world.wave, { y: -0.21 + 0.08 * s.in + gone * 0.2, a: 0.15, w: 0.42, glow: s.glow });
