@@ -15,7 +15,8 @@ export type World = {
   obj: Record<ObjectName, { on: number; x: number; y: number; s: number; p: number; pose: [number, number, number] | null }>;
   /** Scraps, plan, tower, running system: `p` goes 0 to 3. */
   system: { on: number; p: number; x: number; y: number; s: number; spin: number };
-  people: { on: number; f: number; y: number };
+  /** The team. `want` is who the visitor points at (-1 nobody); the stage writes back who the ball is with and where everyone is on screen. */
+  people: { on: number; y: number; s: number; narrow: boolean; want: number; at: number; screen: { x: number; y: number; w: number; h: number }[] };
   /** The visitor's plan as a model. `items` are module names; raise `version` to rebuild. */
   plot: { on: number; x: number; y: number; s: number; items: string[]; version: number };
   /** What the pin board shows once it settles. "tick" is drawn, anything else is set in type. */
@@ -51,7 +52,7 @@ export const world: World = {
   gallery: { on: 0, f: 0, hall: false, open: [0, 0, 0] },
   obj: { window: idle(), links: idle(), gyro: idle(), pins: idle() },
   system: { on: 0, p: 0, x: 0, y: 0, s: 1, spin: 0 },
-  people: { on: 0, f: 0, y: 0 },
+  people: { on: 0, y: 0, s: 1, narrow: false, want: -1, at: 0, screen: [] },
   plot: { on: 0, x: 0, y: 0, s: 1, items: [], version: 0 },
   glyph: "tick",
   home: false,

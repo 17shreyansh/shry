@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { whenOpen } from "@/lib/boot";
 import { gsap, has3D } from "@/lib/gsap";
 import { clamp, curve, drive, HOME, input, mix, world } from "@/gl/world";
 import { PROJECTS } from "@/content/site";
@@ -60,10 +61,11 @@ export function Film() {
     };
     const cam = { ...HOME, y: 9, ty: 1.2 };
     let bg = "#BFEA5A", veil = "#BFEA5A";
-    const intro = gsap.fromTo(s, { glow: 0 }, { glow: 1, duration: 2.2, ease: "power2.out", delay: 0.2 });
+    const intro = gsap.fromTo(s, { glow: 0 }, { glow: 1, duration: 2.2, ease: "power2.out", paused: true });
     // opening crane: the camera sinks to street level while the city grows and switches its lights on
-    const crane = gsap.timeline().to(cam, { y: 0.2, ty: 3.5, duration: 3.4, ease: "power3.out" }, 0.1).to(s, { rise: 1, clit: 1, duration: 3.2, ease: "power3.out" }, 0.25);
-    const rise = gsap.from(copy.current!.querySelectorAll("[data-in]"), { y: 34, opacity: 0, filter: "blur(10px)", duration: 1.3, ease: "power3.out", stagger: 0.09, clearProps: "all" });
+    const crane = gsap.timeline({ paused: true }).to(cam, { y: 0.2, ty: 3.5, duration: 3.4, ease: "power3.out" }, 0.1).to(s, { rise: 1, clit: 1, duration: 3.2, ease: "power3.out" }, 0.25);
+    const rise = gsap.from(copy.current!.querySelectorAll("[data-in]"), { y: 34, opacity: 0, filter: "blur(10px)", duration: 1.3, ease: "power3.out", stagger: 0.09, clearProps: "all", paused: true });
+    const wait = whenOpen(() => { intro.play(); crane.play(); rise.delay(0.35).restart(true); });
 
     const tl = gsap.timeline({
       defaults: { ease: "none" },
@@ -237,7 +239,7 @@ export function Film() {
     const up = () => { down = false; };
     el.addEventListener("pointerdown", dn); window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up);
     return () => {
-      off(); crane.kill(); intro.kill(); rise.revert(); tl.scrollTrigger?.kill(); tl.kill(); delete document.documentElement.dataset.film;
+      off(); wait(); crane.kill(); intro.kill(); rise.revert(); tl.scrollTrigger?.kill(); tl.kill(); delete document.documentElement.dataset.film;
       el.removeEventListener("pointerdown", dn); window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up);
     };
   }, []);

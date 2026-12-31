@@ -70,7 +70,7 @@ export class Stage {
   private shown = true; private last = 0; private t = 0; private ready = false;
   private dead = false;
 
-  constructor(private canvas: HTMLCanvasElement, private onReady: () => void, private onFail: () => void) {
+  constructor(private canvas: HTMLCanvasElement, private onReady: () => void, private onFail: () => void, private onProgress: (f: number) => void = () => {}) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance", stencil: false });
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.05;
@@ -141,7 +141,7 @@ export class Stage {
     const css = getComputedStyle(document.documentElement);
     const text = css.getPropertyValue("--font-geist").trim() || "sans-serif", display = css.getPropertyValue("--font-bricolage").trim() || text;
     const [glb] = await Promise.all([
-      new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(MODELS),
+      new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(MODELS, (e) => this.onProgress(Math.min(1, e.loaded / (e.total || 760000)))),
       Promise.all([document.fonts.load(`650 40px ${display}`), document.fonts.load(`500 40px ${text}`), document.fonts.load(`600 40px ${text}`)]).catch(() => {}),
     ]);
     if (this.dead) return;
@@ -406,7 +406,7 @@ export class Stage {
       const b = clamp(k2 * 1.8 - 0.8), bounce = Math.abs(Math.cos(b * Math.PI * 2.5)) * (1 - b) ** 1.6; d.position.y = this.word.userData.y + bounce * 5; d.visible = b > 0;
     }
     if (w.home && this.photos.length) { this.photos.forEach((f) => f()); this.photos.length = 0; }
-    this.products?.update(t, P.x); this.system?.update(t); this.people?.update(t, P.x); this.plot?.update(t, dt, sp.y, P.x);
+    this.products?.update(t, P.x); this.system?.update(t); this.people?.update(t, dt, P.x, this.cam, this.vw, this.vh); this.plot?.update(t, dt, sp.y, P.x);
     this.sets?.update(t, dt, this.eye, this.u.uRes.value.y);
     this.finish();
   };

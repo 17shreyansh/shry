@@ -22,7 +22,7 @@ Home page sections and dark sections look through to one fixed 3D stage; light s
 - `src/gl/sets.ts`: the scenery (city, dust, hall arches, robot arms, gears, white arena), switched on per shot through `world.city` and `world.set`.
 - `src/gl/products.ts`: one stage per product, with its screenshots on a 3D laptop and phone in front of the world it works in.
 - `src/gl/system.ts`: the process scene. Hundreds of paper scraps become a plan, a tower and a running system.
-- `src/gl/place.ts`: the team portraits (`Crew.tsx`) and the model of the visitor's plan (`Planner.tsx`). `FaqStage.tsx` presses one sign per question into the pin board; keep its `signs` in the same order as `GENERAL_FAQ`.
+- `src/gl/place.ts`: the team, all on one screen (`Crew.tsx`), and the model of the visitor's plan (`Planner.tsx`). `FaqStage.tsx` presses one sign per question into the pin board; keep its `signs` in the same order as `GENERAL_FAQ`.
 - `src/gl/post.ts`: the film look (bloom on lime only, lens blur, haze, grain). `world.fx` sets it per shot. Slow devices lose lens blur first, then shadows.
 - `src/gl/ui.ts`: the app inside the 3D phone, drawn in code as a finished screen, loose cards and a blueprint.
 - `assets3d/build.py`: models every object in Blender and writes the GLB. The site ships it compressed as `public/3d/shry.glb`:
@@ -32,6 +32,7 @@ Home page sections and dark sections look through to one fixed 3D stage; light s
       npx @gltf-transform/cli optimize raw.glb public/3d/shry.glb --compress meshopt --flatten false --join false --simplify false --instance false --palette false
 
   Then update the code in `MODELS` in `src/gl/stage.ts`, or returning visitors keep the old file.
+- `src/components/Loader.tsx`: the opening of the home page. The logo's dot hops across the letters as the 3D stage loads (`src/lib/boot.ts`), opens the page and lands in the header logo. It is skipped on inner pages, on links to a section and in the still version, and never waits more than about 8 seconds. Start anything that should play on arrival with `whenOpen`.
 - `src/components/Logo.tsx`: the wordmark from `public/brand`, used in the nav and the still footer. The 3D wordmark is extruded from the same file.
 - `html.gl` is set before first paint when WebGL2 is available and motion is allowed. Without it, every section has a still version (`.still`).
 - Type: Bricolage Grotesque (`t0` to `t4`) and Geist, self-hosted in `src/fonts`.
